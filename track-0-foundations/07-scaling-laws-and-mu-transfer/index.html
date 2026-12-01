@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scaling Laws and μ-Transfer | Track 0: Foundations</title>
+<meta name="description" content="How loss falls with model size and data, how to split a compute budget, and how to carry settings to a bigger model. Part 7 of 9 in Track 0: Foundations, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Scaling Laws and μ-Transfer">
+<meta property="og:description" content="How loss falls with model size and data, how to split a compute budget, and how to carry settings to a bigger model.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-0-foundations/07-scaling-laws-and-mu-transfer/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 0: Foundations</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-0-foundations/07-scaling-laws-and-mu-transfer">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 0: Foundations · Part 7 of 9</p>
+    <h1>Scaling Laws and μ-Transfer</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How loss falls with model size and data, how to split a compute budget, and how to carry settings to a bigger model.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-memory-wall/">1. the memory wall</a></li><li><a href="../02-gradient-flow-under-pressure/">2. gradient flow</a></li><li><a href="../03-sgd-and-momentum/">3. SGD and momentum</a></li><li><a href="../04-adam-warmup-and-scheduling/">4. Adam and schedules</a></li><li><a href="../05-backprop-as-graph-transformation/">5. backprop as a graph</a></li><li><a href="../06-initialization-and-residual-connections/">6. init and residuals</a></li><li><span aria-current="page">7. scaling laws</span></li><li><a href="../08-bandwidth-and-profiling/">8. bandwidth and profiling</a></li><li><a href="../09-the-debugging-flowchart/">9. debugging flowchart</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Loss falls as a power law in parameters and tokens, down to a floor no model can beat. For a fixed budget, train on about 20 tokens per parameter. Then use μ-Transfer so the learning rate you found on a small model still works on a big one.</p></div></section>
+<section class="wrap chapter" id="the-law" aria-labelledby="the-law-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="the-law-h">The law</h2></div>
+  <figure class="fig"><div class="card"><img src="images/power-law.png" alt="Loss follows a power law" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Model loss falls along a smooth curve as you add parameters and data, but it never reaches zero.</p><p>The Chinchilla fit is L = A ÷ N^α + B ÷ D^β + C, with A = 406.4, B = 410.7, α = 0.34, β = 0.28 and C = 1.69. The first term shrinks with more parameters N. The second shrinks with more tokens D. C is the floor: the loss left over that no model can remove, because language itself is uncertain.</p><p>Trained at 20 tokens per parameter, a 100M model lands near 3.49, 1B near 2.58, 10B near 2.13, and 100B near 1.91. Each step is 10× more parameters, and each gain is smaller than the one before.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/six-n-d.png" alt="Training compute is about 6 × N × D" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>A quick way to estimate training cost: 6 × parameters × tokens.</p><p>The forward pass costs about 2 FLOPs per parameter per token: one multiply and one add. The backward pass costs about twice that. So the total is about 6 × N × D.</p><p>For Chinchilla, 70B parameters × 1.4T tokens × 6 is about 5.9e23 FLOPs. Divide by your GPUs&#x27; real FLOP/s to get a wall-clock estimate before you start.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="compute-optimal-training" aria-labelledby="compute-optimal-training-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="compute-optimal-training-h">Compute-optimal training</h2></div>
+  <figure class="fig"><div class="card"><img src="images/twenty-tokens-per-param.png" alt="About 20 tokens per parameter" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>For a fixed budget, the best split trains on about 20 tokens for every parameter.</p><p>GPT-3 had 175B parameters and saw 300B tokens, under 2 tokens per parameter. Chinchilla had 70B parameters and saw 1.4T tokens, 20 per parameter. Chinchilla matched the larger model&#x27;s quality with less compute. GPT-3 was undertrained.</p><p>The fit says the best N and the best D both grow with the square root of the compute budget. Double the budget and both grow by about 1.4×.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/split-a-budget.png" alt="Splitting a compute budget" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Given a budget, you can solve for the model size and token count directly.</p><p>Put D = 20N into C = 6ND and you get C = 120N². For C = 1e23 FLOPs, N = √(1e23 ÷ 120) ≈ 28.9B parameters, and D = 20N ≈ 577B tokens. The fitted law predicts a loss of about 2.01.</p><p>That&#x27;s the starting point. The next two pictures show what more compute buys and when to leave this split on purpose.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/ten-x-compute.png" alt="What 10× more compute buys" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Ten times the compute does not cut the loss ten times. It only shrinks the part above the floor, and only by a little.</p><p>Each row is ten times the budget of the one before, split the compute-optimal way. Going from 1e23 to 1e24 takes the loss from 2.012 to 1.918. The part above the floor goes from 0.322 to 0.228, about 1.41× smaller.</p><p>That&#x27;s the shape of every scaling decision: steady but shrinking gains, against a floor that never moves.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/overtrain-for-serving.png" alt="Train past the optimum when serving dominates" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Compute-optimal means cheapest to train. If a model will serve millions of requests, cheapest to run can matter more.</p><p>Serving cost per token grows with the number of parameters. A smaller model trained on more tokens can reach the same loss as a bigger compute-optimal one. Training costs more, but every request after that costs less.</p><p>Llama 2 70B was trained on 2T tokens, about 29 per parameter, past the 1.4T a compute-optimal split would choose. If it matches a 120B compute-optimal model, it costs about 70 ÷ 120 ≈ 58% as much per token to serve.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="moving-to-a-bigger-model" aria-labelledby="moving-to-a-bigger-model-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="moving-to-a-bigger-model-h">Moving to a bigger model</h2></div>
+  <figure class="fig"><div class="card"><img src="images/lr-does-not-transfer.png" alt="The learning rate doesn&#x27;t transfer" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Under the default way layers are set up, the best learning rate moves as a model gets wider. Copying it from a small model can make the big one diverge.</p><p>The picture sketches the idea. A width-256 proxy is happiest at 3e-4. A width-4,096 model, set up the standard way, wants a learning rate about 16 times smaller. Using 3e-4 there would put it far up the right side of its curve.</p><p>Re-tuning at every size is expensive. A failed run on a large model can cost more than all the small experiments together.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/mu-transfer-rules.png" alt="μ-Transfer scaling rules" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>μ-Transfer changes how layers scale with width so the best settings stay put. Tune once on a narrow model, then scale.</p><p>The main rules: multiply the learning rate by base width ÷ width, multiply the init std by √(base width ÷ width), and scale the output layer by base width ÷ width.</p><p>Going from width 256 to 4,096, the multiplier is 0.0625, so a learning rate of 3e-4 becomes about 1.9e-5. Going from 512 to 8,192, it&#x27;s 1/16, so 6e-4 becomes about 3.75e-5.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/fitted-range.png" alt="Stay inside the fitted range" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>A scaling law is a curve fitted to the runs you made. Outside those runs, it&#x27;s an educated guess.</p><p>The Chinchilla coefficients come from models up to about 70B. Going to 1T parameters assumes the same curve keeps going. Data quality limits, architecture changes or new abilities can all bend it.</p><p>Labs fit their own laws on many small runs first, then use them to choose the big run. They check the big run early against the prediction, and stop if it drifts.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Loss = A ÷ N^α + B ÷ D^β + C. The floor C (about 1.69 here) never moves.</li><li>Training compute ≈ 6 × N × D.</li><li>Compute-optimal is about 20 tokens per parameter. Both N and D grow with √compute.</li><li>If serving cost dominates, train a smaller model on more tokens.</li><li>Under μ-Transfer, scale lr by base width ÷ width. 256 → 4,096 turns 3e-4 into about 1.9e-5.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../06-initialization-and-residual-connections/"><span class="note-num">&larr; Part 6</span><span class="note-title">init and residuals</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../08-bandwidth-and-profiling/"><span class="note-num">Part 8 &rarr;</span><span class="note-title">bandwidth and profiling</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Mixtures and Contamination | Track 1: Modern LLM Training</title>
+<meta name="description" content="How the blend of training data shapes a model, how to clean it at scale, and how to keep benchmarks honest. Part 8 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Data Mixtures and Contamination">
+<meta property="og:description" content="How the blend of training data shapes a model, how to clean it at scale, and how to keep benchmarks honest.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/08-data-mixtures-and-contamination/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/08-data-mixtures-and-contamination">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 8 of 11</p>
+    <h1>Data Mixtures and Contamination</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How the blend of training data shapes a model, how to clean it at scale, and how to keep benchmarks honest.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-attention-as-routing/">1. attention as routing</a></li><li><a href="../02-the-kv-cache-trap/">2. the KV cache trap</a></li><li><a href="../03-prefill-vs-decode/">3. prefill vs decode</a></li><li><a href="../04-long-context-pathologies/">4. long context</a></li><li><a href="../05-rotary-position-embeddings/">5. RoPE</a></li><li><a href="../06-tokenization-tradeoffs/">6. tokenization</a></li><li><a href="../07-bpe-vocab-sizing/">7. BPE vocab sizing</a></li><li><span aria-current="page">8. data and contamination</span></li><li><a href="../09-grouped-query-attention/">9. GQA</a></li><li><a href="../10-mixture-of-experts/">10. mixture of experts</a></li><li><a href="../11-capstone-design-a-120m-llm/">11. capstone: 120M LLM</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>The data mixture decides most of a model&#x27;s behaviour, and it&#x27;s zero-sum: more of one source means less of another. Cleaning shrinks raw data by about half and pays for itself. And if test data leaks into training, the benchmark stops measuring ability.</p></div></section>
+<section class="wrap chapter" id="mixtures" aria-labelledby="mixtures-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="mixtures-h">Mixtures</h2></div>
+  <figure class="fig"><div class="card"><img src="images/data-mixture.png" alt="A data mixture" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>A language model trains on a blend of sources. The weights of that blend shape its behaviour as much as the architecture does.</p><p>A typical example: 60% web, 15% code, 10% books, 5% Wikipedia and 10% other sources such as papers and forums. Too much web makes output noisy and reasoning weaker. Too much code weakens prose. Too much from books makes the style formal and dated.</p><p>Two teams can train the same architecture and ship very different models, just from their mixtures and filters.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/zero-sum-mixture.png" alt="The mixture is zero-sum" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Mixture weights must add up to 100%, so raising one source always lowers the others.</p><p>Pushing web from 60% to 85% leaves only 15% for everything else. Code falls from 15% to about 5%, and coding ability falls with it.</p><p>Teams find good ratios by training many small models with different mixtures and comparing them. Small models sometimes behave differently from large ones, so the best ratios are checked again at scale.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="cleaning" aria-labelledby="cleaning-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="cleaning-h">Cleaning</h2></div>
+  <figure class="fig"><div class="card"><img src="images/data-funnel.png" alt="Where the data goes" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Raw crawl data shrinks a lot on its way to training. Each filter removes a share of what&#x27;s left.</p><p>Starting from 100 TB: exact deduplication removes 4%, leaving 96 TB. Near-duplicate removal takes 9% of that, leaving 87.4 TB. Quality filtering takes 18%, leaving 71.6 TB. Removing other languages takes 30%, leaving 50.1 TB.</p><p>About half the raw data survives. The percentages multiply, they don&#x27;t add.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/near-duplicates.png" alt="Near-duplicates at scale" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Web crawls are full of near-copies. Finding them by comparing every pair of documents is impossible at this size.</p><p>MinHash gives each document a short fingerprint, so that similar documents get similar fingerprints. Locality-sensitive hashing (LSH) splits each fingerprint into bands and drops each band into a bucket. Only documents that land in the same bucket get compared.</p><p>On 100 TB, comparing every pair would mean around 10¹⁶ comparisons. The buckets cut that down to a tiny fraction.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/dedup-roi.png" alt="Deduplication pays for itself" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Removing duplicates saves compute and usually improves the model.</p><p>Say a 7B model trains on 2T tokens for about $500K of compute. Deduplication removes 18% of the tokens, so training costs about $410K. The dedup pipeline costs about $5K, so you save $90K, roughly 18× what you spent.</p><p>The model also memorizes less, which helps with privacy, and sees less skew toward content copied all over the web.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/filter-both-ways.png" alt="Filtering can fail both ways" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Quality filters remove spam, boilerplate and junk. Set them too loose or too strict and the model suffers either way.</p><p>Accepting everything means noisy training and more memorization. Removing 99% leaves too little variety. Filtering one source much harder than the others can wipe out a capability. A balanced filter that removes around 30% tends to work best across tasks.</p><p>Watch for hidden bias. Filtering only by a general model&#x27;s perplexity can reject good technical writing, and blunt toxicity filters can remove important topics.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="honest-evaluation" aria-labelledby="honest-evaluation-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="honest-evaluation-h">Honest evaluation</h2></div>
+  <figure class="fig"><div class="card"><img src="images/contamination-types.png" alt="Four kinds of contamination" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Contamination means benchmark test data has leaked into training data. Then the benchmark measures memory, not ability.</p><p><strong>Direct</strong> leaks are exact questions and answers, caught by n-gram overlap. <strong>Paraphrased</strong> leaks are reworded items, caught by embedding similarity. <strong>Task-level</strong> leaks share a format with different items and are hard to catch. <strong>Time-based</strong> leaks happen when test data was published before the training cutoff.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/ngram-check.png" alt="Catching direct leaks with n-grams" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>The basic check slides a window of n words over both the test set and the training data and looks for shared windows.</p><p>If a long run of words from a test item appears in a training document, that item is flagged. Real checks use 8 to 13 words, so ordinary phrases don&#x27;t trigger false alarms.</p><p>A common rule: if more than about 0.1% of a benchmark overlaps, rebuild the training data with that benchmark removed before trusting any score. If you find 2.1% overlap with a benchmark, that score can&#x27;t be reported as is.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/data-wall.png" alt="Running out of good data" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>High-quality text is limited. At some point you can&#x27;t just add more.</p><p><strong>Synthetic data</strong> from other models can fill the gap, but repeated rounds can drift or lose quality. <strong>Repeating</strong> the best sources 2-3 times helps, but too much leads to memorization. <strong>Augmenting</strong> with paraphrases adds variety cheaply but can shift the distribution. <strong>Filtering harder</strong> gets more out of each FLOP, with shrinking returns.</p><p>Whatever you choose, version every dataset snapshot and link it to every training run. That way, when a model is weak at something, you can trace whether the data caused it.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Mixture weights shape behaviour and must add to 100%: raising one lowers the rest.</li><li>Filters multiply. 100 TB through four typical filters leaves about 50 TB.</li><li>MinHash with LSH finds near-duplicates without comparing every pair.</li><li>Dedup often returns many times its cost and reduces memorization.</li><li>Above about 0.1% benchmark overlap, rebuild the data before trusting the score.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../07-bpe-vocab-sizing/"><span class="note-num">&larr; Part 7</span><span class="note-title">BPE vocab sizing</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../09-grouped-query-attention/"><span class="note-num">Part 9 &rarr;</span><span class="note-title">GQA</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

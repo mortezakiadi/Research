@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPE Vocab Sizing | Track 1: Modern LLM Training</title>
+<meta name="description" content="How BPE builds a vocabulary by merging pairs, how compression grows with vocab size, and why it depends on the corpus. Part 7 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="BPE Vocab Sizing">
+<meta property="og:description" content="How BPE builds a vocabulary by merging pairs, how compression grows with vocab size, and why it depends on the corpus.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/07-bpe-vocab-sizing/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/07-bpe-vocab-sizing">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 7 of 11</p>
+    <h1>BPE Vocab Sizing</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How BPE builds a vocabulary by merging pairs, how compression grows with vocab size, and why it depends on the corpus.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-attention-as-routing/">1. attention as routing</a></li><li><a href="../02-the-kv-cache-trap/">2. the KV cache trap</a></li><li><a href="../03-prefill-vs-decode/">3. prefill vs decode</a></li><li><a href="../04-long-context-pathologies/">4. long context</a></li><li><a href="../05-rotary-position-embeddings/">5. RoPE</a></li><li><a href="../06-tokenization-tradeoffs/">6. tokenization</a></li><li><span aria-current="page">7. BPE vocab sizing</span></li><li><a href="../08-data-mixtures-and-contamination/">8. data and contamination</a></li><li><a href="../09-grouped-query-attention/">9. GQA</a></li><li><a href="../10-mixture-of-experts/">10. mixture of experts</a></li><li><a href="../11-capstone-design-a-120m-llm/">11. capstone: 120M LLM</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>BPE starts from characters and keeps merging the most common neighbouring pair until it hits a target size. Bigger vocabularies compress better, but each step helps less and costs embedding memory. And a tokenizer only compresses well the kind of text it was trained on.</p></div></section>
+<section class="wrap chapter" id="how-bpe-builds-a-vocabulary" aria-labelledby="how-bpe-builds-a-vocabulary-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="how-bpe-builds-a-vocabulary-h">How BPE builds a vocabulary</h2></div>
+  <figure class="fig"><div class="card"><img src="images/bpe-loop.png" alt="The BPE loop" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Byte Pair Encoding, BPE, is a simple greedy compressor. It starts with single characters and keeps merging the most common neighbouring pair.</p><p>Each round counts every adjacent pair in the training text, turns the most frequent one into a new token, and rewrites the text using it. It stops when the vocabulary reaches the target size.</p><p>The merges are kept in the order they were learned, and tokenizing new text replays them in that order. Change the order and you get different tokens, which is why a trained tokenizer must be shipped exactly as it was.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/bpe-tiny.png" alt="BPE on a tiny corpus" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Here is BPE run on one short sentence, so you can see the merges happen.</p><p>The first merge joins &quot;a&quot; and &quot;t&quot;, the most common pair, seen 6 times. Later merges build on earlier ones, so frequent words like &quot;the&quot; and &quot;cat&quot; become single tokens within a few rounds.</p><p>Words that appear often get compact tokens quickly. Rare words stay in pieces. That&#x27;s the whole reason tokenizers favour whatever their training text had most of.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="compression-vs-size" aria-labelledby="compression-vs-size-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="compression-vs-size-h">Compression vs size</h2></div>
+  <figure class="fig"><div class="card"><img src="images/compression-ratio.png" alt="Compression ratio" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>Compression ratio is characters divided by tokens. Higher means fewer tokens for the same text.</p><p>&quot;the cat sat on the mat&quot; has 22 characters. If it becomes 6 tokens, the ratio is 22 ÷ 6 ≈ 3.67×. Real English with a 32K-128K vocabulary usually lands around 4-5×.</p><p>Fewer tokens means shorter sequences, less memory and faster training. The question is how much vocabulary that costs.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/compression-curve.png" alt="Compression flattens as the vocabulary grows" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Each extra merge helps less than the one before. Compression grows slowly once the vocabulary is large.</p><p>Approximate figures for English: about 4.0× at 32K, 4.3× at 50K, 4.8× at 100K and 5.0× at 128K. Quadrupling the vocabulary from 32K to 128K buys about 25% better compression.</p><p>Reaching 10× compression would need an enormous vocabulary. That&#x27;s why most models sit between 32K and 128K.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/is-it-worth-it.png" alt="Is the bigger vocabulary worth it" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Weigh the tokens saved against the embedding memory spent.</p><p>For 10 billion characters of English, a 32K vocabulary at 4.0× gives 2.5B tokens, and a 128K vocabulary at 5.0× gives 2.0B, 20% fewer. Training compute drops by about the same 20%. One embedding table grows from about 262 MB to 1.05 GB at width 4,096.</p><p>For a 7B model, embeddings are a small share and the trade is good. For a 350M model they could be 15% or more of the parameters, which is expensive.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="domains-and-languages" aria-labelledby="domains-and-languages-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="domains-and-languages-h">Domains and languages</h2></div>
+  <figure class="fig"><div class="card"><img src="images/tuned-to-corpus.png" alt="Tokenizers are tuned to their corpus" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>BPE learns the patterns of whatever it was trained on. Text from a different domain compresses worse.</p><p>A tokenizer trained only on English might reach about 4.5× on English but only about 2.5× on Python. A 1,000-character code snippet then becomes about 400 tokens instead of 222, 80% more. Indentation runs, brackets, operators and long identifiers never got merges of their own.</p><p>Those extra tokens cost memory and compute on every pass. Train the tokenizer on roughly the same mix as the model&#x27;s data.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/different-bills.png" alt="Same characters, different bills" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>No single tokenizer compresses every language equally. Some users will always need more tokens.</p><p>Processing a million characters a day, English at 4.0× is 250K tokens. Chinese at 1.5× is about 667K tokens, 2.7× more for the same amount of text. Larger vocabularies trained on multilingual data narrow the gap, but they don&#x27;t close it.</p><p>Plan serving budgets by language, not just by request count.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/diagnose-blowups.png" alt="Diagnosing token blow-ups" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>When text produces far more tokens than expected, the pattern usually points to the cause.</p><p>Common words splitting into letters means the tokenizer was trained on the wrong domain. Numbers and symbols exploding means few digit merges or no byte fallback, so use byte-level BPE. Repeated characters producing many tokens means repeats were rare in training, so normalize the input. A word splitting differently mid-sentence is a space-handling issue. Twice-worse compression on a new language means that language was missing from the tokenizer&#x27;s training text.</p><p>A URL like https://api.example.com/v2/users turning into 12 tokens is normal for a prose tokenizer. Byte-level BPE trained with some code and URLs cuts that down.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>BPE greedily merges the most frequent adjacent pair, in a fixed order.</li><li>Compression ratio = characters ÷ tokens. English is about 4-5× at 32K-128K.</li><li>Quadrupling vocab from 32K to 128K buys about 25% better compression and 4× embedding memory.</li><li>A tokenizer compresses its own domain best. Code can need 80% more tokens.</li><li>Train the tokenizer on the same mix as the model&#x27;s data.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../06-tokenization-tradeoffs/"><span class="note-num">&larr; Part 6</span><span class="note-title">tokenization</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../08-data-mixtures-and-contamination/"><span class="note-num">Part 8 &rarr;</span><span class="note-title">data and contamination</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

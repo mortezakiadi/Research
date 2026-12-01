@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Debugging Flowchart | Track 0: Foundations</title>
+<meta name="description" content="Name the shape of the loss curve, read the gradients, and apply the right first fix without trial and error. Part 9 of 9 in Track 0: Foundations, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="The Debugging Flowchart">
+<meta property="og:description" content="Name the shape of the loss curve, read the gradients, and apply the right first fix without trial and error.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-0-foundations/09-the-debugging-flowchart/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 0: Foundations</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-0-foundations/09-the-debugging-flowchart">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 0: Foundations · Part 9 of 9</p>
+    <h1>The Debugging Flowchart</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Name the shape of the loss curve, read the gradients, and apply the right first fix without trial and error.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-memory-wall/">1. the memory wall</a></li><li><a href="../02-gradient-flow-under-pressure/">2. gradient flow</a></li><li><a href="../03-sgd-and-momentum/">3. SGD and momentum</a></li><li><a href="../04-adam-warmup-and-scheduling/">4. Adam and schedules</a></li><li><a href="../05-backprop-as-graph-transformation/">5. backprop as a graph</a></li><li><a href="../06-initialization-and-residual-connections/">6. init and residuals</a></li><li><a href="../07-scaling-laws-and-mu-transfer/">7. scaling laws</a></li><li><a href="../08-bandwidth-and-profiling/">8. bandwidth and profiling</a></li><li><span aria-current="page">9. debugging flowchart</span></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Debugging a training run follows a fixed order: name the loss-curve shape, read gradient statistics layer by layer, check the data, then compare settings with a run you know works. Change one thing at a time and log what happened.</p></div></section>
+<section class="wrap chapter" id="name-the-shape-first" aria-labelledby="name-the-shape-first-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="name-the-shape-first-h">Name the shape first</h2></div>
+  <figure class="fig"><div class="card"><img src="images/master-flowchart.png" alt="The master debugging flowchart" width="2400" height="1280" loading="lazy" decoding="async"></div><figcaption><p>Good debugging follows a fixed order. Classify the loss curve, look at gradients layer by layer, check the data, and only then compare settings with a known good run.</p><p>The flowchart starts with one question: what is the loss doing? <strong>Divergence</strong> (it jumps to inf or NaN) points to the learning rate, NaN gradients and the FP16 loss scale. A <strong>plateau</strong> (it stops falling while still high) points to vanishing gradients, unshuffled data and initialization. <strong>Instability</strong> (it swings up and down) points to a small batch, missing warmup and the loss scale. <strong>Overfitting</strong> (validation loss rises while training loss falls) calls for regularization, a smaller model or more data.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/four-shapes.png" alt="Four loss-curve shapes" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Each failure has its own shape. Learn to recognize them at a glance.</p><p>Divergence is calm for a long time and then shoots up. A plateau falls quickly and then goes flat while still high. Instability swings around a trend instead of following it. Overfitting is the one where training loss keeps falling but validation loss turns and climbs.</p><p>Naming the shape correctly cuts the list of suspects to three.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="the-three-training-failures" aria-labelledby="the-three-training-failures-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="the-three-training-failures-h">The three training failures</h2></div>
+  <figure class="fig"><div class="card"><img src="images/divergence.png" alt="Pattern 1: divergence" width="2400" height="1160" loading="lazy" decoding="async"></div><figcaption><p>Divergence is sudden. The loss is fine for a long time, then a gradient spike throws the weights off and everything becomes NaN.</p><p>In this run the loss sits at 2.3 for 500 steps. At step 501 it jumps to 847 and at step 502 it&#x27;s NaN. The gradient norm went from 1.2 to 4,500 in one step. That&#x27;s a spike with nothing to stop it.</p><p>Fixes, in order: clip the total gradient norm at 1.0, lower the learning rate, and look at the batch that caused the spike. It may be corrupted. In FP16, also check the scaler&#x27;s overflow count from <a href="../02-gradient-flow-under-pressure/">Part 2</a>.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/plateau-or-converged.png" alt="Pattern 2: plateau or convergence" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>A flat loss can mean the model is done, or that it&#x27;s stuck. You have to tell them apart before you act.</p><p>This 7B model fell from 3.1 to 2.8 in 2K steps, then stayed between 2.79 and 2.81 for 8K more. The average gradient norm is 3e-5, which is very small.</p><p>Compare the loss with what <a href="../07-scaling-laws-and-mu-transfer/">scaling laws</a> predict for this size and data, and look at per-layer gradient norms. If the loss is well above the prediction and early layers&#x27; gradients are near zero, it&#x27;s a plateau. The first fix is a short run at a higher learning rate, then a look at initialization and precision.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/instability.png" alt="Pattern 3: instability" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Instability means the loss swings much more than it should. Measure it, then fix it cheapest first.</p><p>A handy measure is the coefficient of variation: the standard deviation of recent loss divided by its mean. Above about 0.2 the swings are large. This 64-GPU run shows 0.35 and 12 spikes above three standard deviations. It uses Adam at 3e-4 with no warmup and a global batch of 2,048.</p><p>Ranked by cost: add warmup first (a config change), then lower the learning rate (may slow progress), then grow the batch (needs memory or gradient accumulation).</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="habits-that-make-it-fast" aria-labelledby="habits-that-make-it-fast-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="habits-that-make-it-fast-h">Habits that make it fast</h2></div>
+  <figure class="fig"><div class="card"><img src="images/quick-reference.png" alt="Quick reference card" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Keep this card next to your training dashboard.</p><p>Each row pairs a symptom with the first thing to check and the fix that usually works. NaN loss: check gradient norms, then lower the learning rate and clip. Stuck loss: check gradient size, then raise the learning rate or fix init. Swinging loss: check batch size and learning rate. Rising validation loss: add dropout or weight decay. Slow progress: raise the learning rate and check warmup. Out of memory: shrink the batch or add checkpointing.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/training-monitor.png" alt="A small training monitor" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>You can only debug what you logged. Three numbers every step are enough to catch most failures early.</p><p>Log the loss, the total gradient norm and the learning rate on every step. Then alert on three rules: the loss is NaN or inf, the gradient norm goes above 100, or it drops below 1e-7.</p><p>Tools like TensorBoard or Weights &amp; Biases draw the curves. PyTorch&#x27;s anomaly detection can point to the operation that first produced a NaN.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/one-change.png" alt="Change one thing at a time" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>The habit that separates diagnosis from guessing: change one thing per run and write down the result.</p><p>If you change the learning rate, the batch size and the warmup together and the loss improves, you&#x27;ve learned almost nothing. You don&#x27;t know which change helped, or whether one of them made things worse.</p><p>One change per run feels slower but finds the cause sooner, and the log becomes a record of what this model is sensitive to.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/debugging-at-scale.png" alt="Debugging changes with scale" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The bigger the run, the more each failure costs, and the earlier you have to catch it.</p><p>On one GPU you can try many small things quickly. On 8, runs are longer, so log everything. On 64 or more, a failure is expensive, so test small before scaling up. On 1,000 or more, you can&#x27;t afford restarts, so monitoring and early stopping have to be automatic.</p><p>At every scale, one cheap test pays for itself: before a long run, train on a single batch for 50 steps. If the loss doesn&#x27;t go close to zero, there&#x27;s a bug in the code.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/track-toolkit.png" alt="The whole track as a toolkit" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Each part of this track gives you one question to ask when something breaks.</p><p>Will it fit? Are gradients rounding to zero? Is momentum too high? Is the schedule right? Does every weight get a gradient? Is the variance steady through the layers? Is this loss what scaling predicts? Where do the bytes go? And what shape is the loss curve?</p><p>These same ideas come back in <a href="../../track-1-modern-llm-training/01-attention-as-routing/">Track 1</a>, which applies them to attention, the KV cache, tokenization, data and modern architectures.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Start from the loss shape: divergence, plateau, instability or overfitting.</li><li>Divergence after stable steps usually means a gradient spike. Clip at 1.0 and lower the LR.</li><li>Tell a plateau from convergence with per-layer gradient norms and the loss scaling predicts.</li><li>For instability, try warmup first, then a lower LR, then a bigger batch.</li><li>Log loss, gradient norm and LR every step. Change one thing at a time.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../08-bandwidth-and-profiling/"><span class="note-num">&larr; Part 8</span><span class="note-title">bandwidth and profiling</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../../track-1-modern-llm-training/01-attention-as-routing/"><span class="note-num">Track 1, Part 1 &rarr;</span><span class="note-title">attention as routing</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

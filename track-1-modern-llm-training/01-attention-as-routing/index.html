@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attention as Routing | Track 1: Modern LLM Training</title>
+<meta name="description" content="Attention is each token deciding where to pull information from. That view explains its cost and its failures. Part 1 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Attention as Routing">
+<meta property="og:description" content="Attention is each token deciding where to pull information from. That view explains its cost and its failures.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/01-attention-as-routing/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/01-attention-as-routing">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 1 of 11</p>
+    <h1>Attention as Routing</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Attention is each token deciding where to pull information from. That view explains its cost and its failures.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><span aria-current="page">1. attention as routing</span></li><li><a href="../02-the-kv-cache-trap/">2. the KV cache trap</a></li><li><a href="../03-prefill-vs-decode/">3. prefill vs decode</a></li><li><a href="../04-long-context-pathologies/">4. long context</a></li><li><a href="../05-rotary-position-embeddings/">5. RoPE</a></li><li><a href="../06-tokenization-tradeoffs/">6. tokenization</a></li><li><a href="../07-bpe-vocab-sizing/">7. BPE vocab sizing</a></li><li><a href="../08-data-mixtures-and-contamination/">8. data and contamination</a></li><li><a href="../09-grouped-query-attention/">9. GQA</a></li><li><a href="../10-mixture-of-experts/">10. mixture of experts</a></li><li><a href="../11-capstone-design-a-120m-llm/">11. capstone: 120M LLM</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Each token chooses which earlier tokens to pull information from, and softmax makes those choices share a budget of 1. The choices form a matrix that grows with the square of the context, and at inference every new token must reread the whole past.</p></div></section>
+<section class="wrap chapter" id="a-better-mental-model" aria-labelledby="a-better-mental-model-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="a-better-mental-model-h">A better mental model</h2></div>
+  <figure class="fig"><div class="card"><img src="images/attention-is-routing.png" alt="Attention is routing" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>The usual description, &quot;attention is query-key similarity&quot;, tells you how to compute it. A more useful picture: attention is the model choosing where to pull information from.</p><p>Each token is a node. The weights are arrows between nodes. Here token 4 pulls 0.6 of its input from token 1, 0.1 from token 2 and 0.3 from token 3. The query (Q) says what token 4 is looking for. Each key (K) says what an earlier token has. Each value (V) is what that token sends if it&#x27;s chosen.</p><p>Seen this way, the KV cache, GQA, sliding windows and sparse attention are all ways of making routing cheaper.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/five-steps.png" alt="The five steps of attention" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The whole mechanism fits in five steps.</p><p>Q holds what each token needs. K holds what each token offers. Multiplying Q by K scores every possible route. Softmax turns each token&#x27;s scores into weights that add up to 1. Multiplying those weights by V moves the chosen information to each token.</p><p>If you can say those five steps from memory, you understand attention well enough to reason about its cost.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/right-word.png" alt="Routing to the right word" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Quality depends on routing to the right place, not just on having the right words in the context.</p><p>In &quot;The trophy does not fit in the suitcase because it is too large&quot;, the word &quot;it&quot; means the trophy. A good attention head routes strongly from &quot;it&quot; to &quot;trophy&quot;. If it routes to &quot;suitcase&quot; instead, the model gets the meaning wrong, even though every word it needed was right there.</p><p>That&#x27;s why the routing view is a better debugging lens: you can ask where a token pulled from, not just whether the text was present.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="how-routing-works" aria-labelledby="how-routing-works-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="how-routing-works-h">How routing works</h2></div>
+  <figure class="fig"><div class="card"><img src="images/softmax-budget.png" alt="Softmax is a fixed budget" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Softmax makes every token&#x27;s weights add up to 1. Attention is a budget that has to be shared.</p><p>In the top strip a token splits its attention 0.5, 0.3 and 0.2. When it learns to focus more on A, A rises to 0.8 and the others must shrink to fit. There is no way to give more to one place without taking from the others.</p><p>This zero-sum rule is one reason &quot;lost in the middle&quot; happens in long contexts: many positions compete for the same budget. <a href="../04-long-context-pathologies/">Part 4</a> covers that.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/causal-matrix.png" alt="The causal routing matrix" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Stack every token&#x27;s weights and you get the routing matrix. In a language model, a token can only route to itself and earlier tokens.</p><p>Row 1 is the first token, which can only see itself, so its whole budget goes there. Row 4 can see all four tokens and spreads its weights 0.5, 0.1, 0.3 and 0.1. The grey cells above the diagonal are the future and are masked out.</p><p>Every row adds up to 1. The matrix has one row and one column per token, which is where the cost comes from.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="where-the-cost-goes" aria-labelledby="where-the-cost-goes-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="where-the-cost-goes-h">Where the cost goes</h2></div>
+  <figure class="fig"><div class="card"><img src="images/quadratic-trap.png" alt="The quadratic trap" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The routing matrix has a cell for every pair of tokens. Its size grows with the square of the sequence length.</p><p>With 32 heads in FP16, one layer&#x27;s full matrix for one sequence is about 0.27 GB at 2K tokens, 1.07 GB at 4K, 4.3 GB at 8K and 69 GB at 32K. Doubling the context makes it four times bigger. Making the model wider doesn&#x27;t change this at all.</p><p>This is why FlashAttention never stores the whole matrix, and why long-context methods go after sequence length.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/decode-reads-past.png" alt="One new token reads the whole past" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>When generating text, each new token has to read every earlier token&#x27;s keys and values. That reading, not the math, is the cost.</p><p>For token 4,000 with 32 heads of size 128 in FP16, the keys alone are about 32.8 MB per layer. Keys and values across 32 layers are about 2.1 GB for a single new token. At 100 tokens a second, that&#x27;s roughly 210 GB/s of reads, before the model weights.</p><p>Each byte read gets only about one FLOP of work. On an A100, with a ridge point of 156, that is firmly bandwidth-bound. Faster math won&#x27;t help. Better memory layout will.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/training-vs-inference.png" alt="Training vs inference" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Training and inference run the same attention math, but their bottlenecks are different. Tuning one with the other&#x27;s habits often fixes the wrong thing.</p><p>Training processes whole sequences at once, so its limits are compute and how much memory the activations take. The usual fixes are fusion, mixed precision and checkpointing. Inference generates one token at a time against a growing cache, so its limit is memory bandwidth. The usual fixes are cache layout, GQA and smarter scheduling.</p><p>Without a KV cache, every new token would redo the full n² work. With one, each token&#x27;s cost grows only linearly with context, but it&#x27;s all reads.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="heads-and-production" aria-labelledby="heads-and-production-h">
+  <div class="chapter-head"><span class="chapter-num">04</span><h2 id="heads-and-production-h">Heads and production</h2></div>
+  <figure class="fig"><div class="card"><img src="images/many-heads.png" alt="Many heads, many routes" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Several heads let the model route for several reasons at once.</p><p>One head might learn grammar, routing from a subject to its verb. Another might learn meaning, routing from &quot;cat&quot; to related words. Another might just look one token back. Each head has its own routing pattern.</p><p>If every head learns the same pattern, called head collapse, you pay for many heads but get one. A common sign is every head in a layer attending mostly to position 0. That can come from an attention sink or from poor initialization. The first check is to plot each head&#x27;s attention pattern.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/routing-tricks.png" alt="Production tricks are routing tricks" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>The standard speed-ups each change the routing or how it&#x27;s computed.</p><p><strong>FlashAttention</strong> keeps the same routes but fuses scoring, softmax and mixing into one kernel, so the n² matrix is never stored. <strong>GQA and MQA</strong> let groups of query heads share one set of keys and values, so there&#x27;s less to store and read. <strong>Sliding windows</strong> route each token only to the last W tokens. <strong>Sparse patterns</strong> keep local routes plus a few global ones.</p><p>All but FlashAttention give up some flexibility for speed. Models trained with these limits from the start adapt to them. Models that get them added later tend to lose quality.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Attention is learned routing: Q asks, K labels, V carries.</li><li>Softmax makes each token&#x27;s weights add up to 1, so attention is zero-sum.</li><li>The full attention matrix grows with sequence length squared.</li><li>At inference, each new token rereads every cached key and value. That&#x27;s bandwidth-bound.</li><li>FlashAttention, GQA, sliding windows and sparse patterns are all routing optimizations.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../../track-0-foundations/09-the-debugging-flowchart/"><span class="note-num">&larr; Track 0, Part 9</span><span class="note-title">debugging flowchart</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../02-the-kv-cache-trap/"><span class="note-num">Part 2 &rarr;</span><span class="note-title">the KV cache trap</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

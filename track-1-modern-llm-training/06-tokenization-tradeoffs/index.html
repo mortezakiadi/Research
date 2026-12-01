@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokenization Trade-offs | Track 1: Modern LLM Training</title>
+<meta name="description" content="How the way text is cut into tokens sets compute cost, fairness across languages, and embedding memory. Part 6 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Tokenization Trade-offs">
+<meta property="og:description" content="How the way text is cut into tokens sets compute cost, fairness across languages, and embedding memory.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/06-tokenization-tradeoffs/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/06-tokenization-tradeoffs">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 6 of 11</p>
+    <h1>Tokenization Trade-offs</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How the way text is cut into tokens sets compute cost, fairness across languages, and embedding memory.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-attention-as-routing/">1. attention as routing</a></li><li><a href="../02-the-kv-cache-trap/">2. the KV cache trap</a></li><li><a href="../03-prefill-vs-decode/">3. prefill vs decode</a></li><li><a href="../04-long-context-pathologies/">4. long context</a></li><li><a href="../05-rotary-position-embeddings/">5. RoPE</a></li><li><span aria-current="page">6. tokenization</span></li><li><a href="../07-bpe-vocab-sizing/">7. BPE vocab sizing</a></li><li><a href="../08-data-mixtures-and-contamination/">8. data and contamination</a></li><li><a href="../09-grouped-query-attention/">9. GQA</a></li><li><a href="../10-mixture-of-experts/">10. mixture of experts</a></li><li><a href="../11-capstone-design-a-120m-llm/">11. capstone: 120M LLM</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A tokenizer compresses text into integer IDs. Better compression means fewer tokens and less compute per request, but a bigger vocabulary costs embedding memory. Text the tokenizer wasn&#x27;t built for, such as other languages or code, costs more for the same meaning.</p></div></section>
+<section class="wrap chapter" id="tokens-are-compression" aria-labelledby="tokens-are-compression-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="tokens-are-compression-h">Tokens are compression</h2></div>
+  <figure class="fig"><div class="card"><img src="images/three-ways-to-cut.png" alt="Three ways to cut text into tokens" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Before a model sees text, a tokenizer turns it into a list of integer IDs. How it cuts the text decides how much work every request costs.</p><p>Cutting into characters gives a tiny vocabulary but many tokens: &quot;Hello world&quot; is 11. Cutting into whole words gives few tokens but an enormous vocabulary, and new words have no ID. Subwords sit in between. Common words are one token, rare ones are a few pieces.</p><p>Every token is a step through the model, so fewer tokens means less compute. Tokenization is really a compression problem.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/embedding-size.png" alt="The embedding table&#x27;s size" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>The price of a bigger vocabulary is a bigger embedding table.</p><p>Each token ID maps to a vector as wide as the model. The input table and the output layer each hold one row per token, so memory is vocab × width × bytes × 2. At width 4,096 in FP16 that&#x27;s about 0.52 GB for 32K tokens and 2.1 GB for 128K.</p><p>If the input and output share one table, which is called tying, halve these numbers.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/vocab-share.png" alt="A big vocabulary is cheap only for big models" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Whether a big vocabulary is affordable depends on the model&#x27;s size.</p><p>At 128K tokens, a 7B model with width 4,096 spends about 2.1 GB of its 14 GB on embeddings, around 15%. A 70B model with width 8,192 spends about 4.2 GB of 140 GB, around 3%.</p><p>That&#x27;s part of why Llama 3 grew its vocabulary from Llama 2&#x27;s 32K to 128K. Fewer tokens per request across many languages and code outweighed the extra memory at that size.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="who-pays" aria-labelledby="who-pays-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="who-pays-h">Who pays</h2></div>
+  <figure class="fig"><div class="card"><img src="images/multilingual-tax.png" alt="The multilingual tax" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Tokenizers trained mostly on English cut other languages and code into more pieces. Those users pay more for the same content.</p><p>If a greeting is 6 tokens in English and 18 in Korean, Korean users pay 3× the compute for the same meaning, and they get less text into the same context window. Compute per request is about 2 × parameters × tokens.</p><p>For a 7B model at 500 tokens and a million requests a day, that&#x27;s about 7e18 FLOPs. Triple the tokens and it&#x27;s 2.1e19. It&#x27;s a direct cost, not just a quality issue.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/byte-fallback.png" alt="Byte fallback" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>When a character isn&#x27;t in the vocabulary, byte-level tokenizers fall back to its raw UTF-8 bytes. One character can become several tokens.</p><p>Plain ASCII letters are usually in the vocabulary already. Accented Latin letters take 1-2 bytes. Chinese, Japanese and Korean characters take 3. An emoji takes 4, so it can cost up to 4 tokens.</p><p>If Japanese output looks garbled even though Japanese was in the training data, a likely cause is that the tokenizer splits it into bytes, so each character&#x27;s meaning is spread across several pieces.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="diagnosing-and-choosing" aria-labelledby="diagnosing-and-choosing-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="diagnosing-and-choosing-h">Diagnosing and choosing</h2></div>
+  <figure class="fig"><div class="card"><img src="images/tokenizer-failures.png" alt="Three tokenizer failures" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>When a model behaves oddly, the tokens are often the hidden cause.</p><p><strong>Some phrases fail:</strong> check how they split. A common term in 5 or more pieces is hard to learn. <strong>Non-English quality is worse:</strong> compare tokens per character with English. A 2-3× penalty means a multilingual tokenizer is worth it. <strong>Strange artifacts after deployment:</strong> the training and serving tokenizers may differ. Version-lock the tokenizer, store it with the model checkpoint, and add a test that checks exact token IDs.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/choose-vocab.png" alt="Choosing a vocabulary size" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Pick the vocabulary from the model&#x27;s size and its users.</p><p>A small English-only model does well around 32K tokens. A large multilingual model can afford 100K or more. Heavy code or math use needs at least 50K, so common symbols and keywords get their own tokens. If embedding memory is tight, go smaller.</p><p><a href="../07-bpe-vocab-sizing/">Part 7</a> shows how these vocabularies are built and how compression changes with size.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Tokenization is compression: fewer tokens means less compute per request.</li><li>Embedding memory = vocab × width × bytes × 2. At width 4,096: 0.52 GB for 32K, 2.1 GB for 128K.</li><li>A big vocabulary is cheap for big models and expensive for small ones.</li><li>Text the tokenizer wasn&#x27;t built for can cost 2-3× more tokens.</li><li>Version-lock the tokenizer and test exact token IDs.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../05-rotary-position-embeddings/"><span class="note-num">&larr; Part 5</span><span class="note-title">RoPE</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../07-bpe-vocab-sizing/"><span class="note-num">Part 7 &rarr;</span><span class="note-title">BPE vocab sizing</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

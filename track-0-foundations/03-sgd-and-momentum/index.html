@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SGD and Momentum | Track 0: Foundations</title>
+<meta name="description" content="Why a little noise helps, how momentum adds memory, and the three ways it breaks. Part 3 of 9 in Track 0: Foundations, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="SGD and Momentum">
+<meta property="og:description" content="Why a little noise helps, how momentum adds memory, and the three ways it breaks.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-0-foundations/03-sgd-and-momentum/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 0: Foundations</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-0-foundations/03-sgd-and-momentum">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 0: Foundations · Part 3 of 9</p>
+    <h1>SGD and Momentum</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why a little noise helps, how momentum adds memory, and the three ways it breaks.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-memory-wall/">1. the memory wall</a></li><li><a href="../02-gradient-flow-under-pressure/">2. gradient flow</a></li><li><span aria-current="page">3. SGD and momentum</span></li><li><a href="../04-adam-warmup-and-scheduling/">4. Adam and schedules</a></li><li><a href="../05-backprop-as-graph-transformation/">5. backprop as a graph</a></li><li><a href="../06-initialization-and-residual-connections/">6. init and residuals</a></li><li><a href="../07-scaling-laws-and-mu-transfer/">7. scaling laws</a></li><li><a href="../08-bandwidth-and-profiling/">8. bandwidth and profiling</a></li><li><a href="../09-the-debugging-flowchart/">9. debugging flowchart</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>The noise in minibatch SGD is a feature: it shakes the optimizer out of sharp valleys. Momentum adds a memory of past steps, which speeds things up along steady directions but also multiplies the real step size by 1 ÷ (1 − β).</p></div></section>
+<section class="wrap chapter" id="noise-is-useful" aria-labelledby="noise-is-useful-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="noise-is-useful-h">Noise is useful</h2></div>
+  <figure class="fig"><div class="card"><img src="images/sharp-and-wide.png" alt="Sharp valleys and wide valleys" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>A real loss surface has flat stretches, saddle points and many valleys. Some valleys are sharp and narrow. Others are wide.</p><p>Full-batch gradient descent always walks straight downhill, so it tends to stop in the first valley it finds, often a sharp one. Minibatch SGD sees a slightly different surface each step, because each batch has different examples. That noise acts like a shake.</p><p>In a sharp dip (red), a small shake is enough to throw the optimizer out. In a wide valley (green), the same shake does nothing. So noise pushes training toward wide valleys, and those usually work better on new data.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/noise-knobs.png" alt="Noise is set by learning rate and batch size together" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Learning rate and batch size together decide how noisy training is. That&#x27;s why you tune them together.</p><p>A rough rule is that noise grows with the learning rate divided by the square root of the batch size. Setup A uses lr 0.1 at batch 256: 0.1 ÷ 16 = 0.00625. Setup B uses lr 0.4 at batch 4,096: 0.4 ÷ 64 = 0.00625. Same noise.</p><p>Keeping noise fixed means multiplying the learning rate by √k when the batch grows k times. Going from 256 to 2,048 (8×) would take lr 0.1 to about 0.28. Many large-batch recipes instead scale linearly (to 0.8 here) and add warmup to keep the early steps stable. <a href="../04-adam-warmup-and-scheduling/">Part 4</a> covers that rule.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="adding-memory" aria-labelledby="adding-memory-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="adding-memory-h">Adding memory</h2></div>
+  <figure class="fig"><div class="card"><img src="images/zigzag-vs-momentum.png" alt="Plain SGD zigzags, momentum rolls along" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Plain SGD uses only this step&#x27;s gradient. In a narrow valley that makes it bounce from wall to wall while barely moving forward.</p><p>Both panels run 40 steps on the same stretched bowl. On the left, plain SGD spends its steps crossing the valley, because the gradient points mostly across it. On the right, momentum keeps a running sum of past gradients, called the <strong>velocity</strong>. The back-and-forth parts cancel out. The steady forward part keeps adding up.</p><p>The update is two lines: velocity = β × velocity + gradient, then weights = weights − lr × velocity. With β = 0.9, the velocity is about 90% history and 10% new gradient.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/momentum-multiplies.png" alt="Momentum multiplies the step" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Momentum quietly makes your learning rate bigger. With a steady gradient, the velocity settles at the gradient divided by (1 − β).</p><p>With β = 0.9 that&#x27;s a 10× boost, so lr 0.01 behaves like 0.1 along a steady direction. With β = 0.95 it&#x27;s 20×, so lr 0.01 behaves like 0.2. With β = 0.99 it&#x27;s 100×, and it takes about 100 steps to forget an old gradient.</p><p>That&#x27;s why high momentum needs a lower base learning rate. If a run with lr 0.01 and β 0.95 diverges, halving the learning rate is the first thing to try.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/nesterov.png" alt="Nesterov momentum" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Nesterov momentum takes the gradient at the point momentum is about to reach, not at the current point.</p><p>Classical momentum measures the slope where you are standing, then moves. If the velocity is about to carry you past the bottom, it only notices afterwards. Nesterov first jumps ahead along the velocity, measures the slope there, and corrects before arriving. Near a minimum it starts braking earlier.</p><p>With well-tuned settings the difference is often small. It&#x27;s a safe default, and most frameworks offer it as a switch.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="when-it-breaks" aria-labelledby="when-it-breaks-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="when-it-breaks-h">When it breaks</h2></div>
+  <figure class="fig"><div class="card"><img src="images/momentum-failures.png" alt="Three ways momentum breaks" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Momentum adds new ways for training to go wrong. Each one has a clear sign in the loss curve.</p><p><strong>Oscillation:</strong> the loss bounces and doesn&#x27;t trend down. The real step, lr ÷ (1 − β), is too big for the curvature. Halve the learning rate. For example, lr 0.001 with β 0.99 is really a step of 0.1.</p><p><strong>Overshoot:</strong> the loss falls, then rises, then falls again, in a cycle. The velocity carries you past the bottom. Drop β from 0.99 to 0.9.</p><p><strong>Stale velocity:</strong> the loss spikes right after a learning-rate drop or a change in the data, then slowly recovers. The velocity still points the way the old landscape did. Reset it at those boundaries.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/sgd-vs-adam-memory.png" alt="Optimizer memory, SGD vs Adam" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>One reason SGD with momentum is still used at scale is memory. It keeps one extra number per weight. Adam keeps two.</p><p>In FP32 that&#x27;s 4 bytes per weight for SGD and 8 for Adam. For a 7B model: 28 GB against 56 GB. For a 13B model: 52 GB against 104 GB. With 26 GB of FP16 weights on top, Adam&#x27;s state can&#x27;t fit on a single 80 GB A100 at all, while SGD&#x27;s (52 + 26 = 78 GB) only just does.</p><p>That extra copy can decide between one GPU and two, or between a bigger batch and a smaller one.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/which-optimizer.png" alt="Which optimizer to start with" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Start with Adam for most things. Switch to SGD with momentum for vision models or when memory is tight.</p><p>Language models, fine-tuning and models that mix very different inputs do better with Adam, because it gives each weight its own step size. Vision models such as ResNets have a long track record with SGD, momentum 0.9, a cosine schedule and heavy data augmentation.</p><p>When SGD works, it often generalizes a little better on held-out data. Researchers still debate why. <a href="../04-adam-warmup-and-scheduling/">Part 4</a> looks at how Adam works.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Minibatch noise helps training settle in wide valleys, which usually generalize better.</li><li>Noise grows roughly with lr ÷ √batch, so tune the two together.</li><li>Momentum keeps a running velocity. With a steady gradient it multiplies the step by 1 ÷ (1 − β).</li><li>Oscillation: halve lr. Overshoot: lower β. Spike after a schedule change: reset velocity.</li><li>SGD keeps 1 extra number per weight, Adam keeps 2. That can decide whether a model fits.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../02-gradient-flow-under-pressure/"><span class="note-num">&larr; Part 2</span><span class="note-title">gradient flow</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../04-adam-warmup-and-scheduling/"><span class="note-num">Part 4 &rarr;</span><span class="note-title">Adam and schedules</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

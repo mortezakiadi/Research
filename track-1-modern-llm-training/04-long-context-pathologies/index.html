@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long Context Pathologies | Track 1: Modern LLM Training</title>
+<meta name="description" content="Why a model that accepts 128K tokens may only use the first and last few thousand, and what to do about it. Part 4 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Long Context Pathologies">
+<meta property="og:description" content="Why a model that accepts 128K tokens may only use the first and last few thousand, and what to do about it.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/04-long-context-pathologies/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/04-long-context-pathologies">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 4 of 11</p>
+    <h1>Long Context Pathologies</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why a model that accepts 128K tokens may only use the first and last few thousand, and what to do about it.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-attention-as-routing/">1. attention as routing</a></li><li><a href="../02-the-kv-cache-trap/">2. the KV cache trap</a></li><li><a href="../03-prefill-vs-decode/">3. prefill vs decode</a></li><li><span aria-current="page">4. long context</span></li><li><a href="../05-rotary-position-embeddings/">5. RoPE</a></li><li><a href="../06-tokenization-tradeoffs/">6. tokenization</a></li><li><a href="../07-bpe-vocab-sizing/">7. BPE vocab sizing</a></li><li><a href="../08-data-mixtures-and-contamination/">8. data and contamination</a></li><li><a href="../09-grouped-query-attention/">9. GQA</a></li><li><a href="../10-mixture-of-experts/">10. mixture of experts</a></li><li><a href="../11-capstone-design-a-120m-llm/">11. capstone: 120M LLM</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Long context fails for three tangled reasons: position encodings meet angles they never saw, attention favours the start and the end, and full attention costs grow with length squared. A model&#x27;s accepted length and its usable length can be very different.</p></div></section>
+<section class="wrap chapter" id="accepted-is-not-used" aria-labelledby="accepted-is-not-used-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="accepted-is-not-used-h">Accepted is not used</h2></div>
+  <figure class="fig"><div class="card"><img src="images/lost-in-the-middle.png" alt="Lost in the middle" width="2400" height="1160" loading="lazy" decoding="async"></div><figcaption><p>A model that accepts 128K tokens may only reliably use the start and the end. Facts in the middle are often missed.</p><p>The curve shows the usual pattern: a fact placed near the start is found, a fact near the end is found, and a fact in the middle is often missed. Researchers call it the U-shaped curve, after the paper &quot;Lost in the Middle&quot; (Liu et al., 2023). This chart is a sketch of the shape, not measured data.</p><p>So treat &quot;max context length&quot; as a limit on what the system accepts, not a promise about what it understands.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/three-causes.png" alt="Three causes, tangled together" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Long-context failures have three causes that make each other worse.</p><p><strong>Position runs out:</strong> position encodings like RoPE produce rotation angles past the training length that the model has never seen. <strong>Attention drifts:</strong> softmax tends to favour the first tokens and the most recent ones, and the middle gets little of the budget. <strong>Cost explodes:</strong> full attention grows with length squared, so training on very long sequences is rare and expensive.</p><p>Because the model rarely trained on long sequences, it never learned to spread attention well across them.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="the-cost-wall" aria-labelledby="the-cost-wall-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="the-cost-wall-h">The cost wall</h2></div>
+  <figure class="fig"><div class="card"><img src="images/score-matrix.png" alt="The score matrix alone" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Before any question of quality, there&#x27;s a hard memory limit.</p><p>The score matrix has one entry per pair of tokens. For one head in one layer in FP16, that&#x27;s about 34 MB at 4K tokens, 2.1 GB at 32K and 34 GB at 128K. Multiply by every head and layer and it can&#x27;t be stored at all.</p><p>FlashAttention avoids this by computing attention in tiles and never writing the full matrix. But the amount of math still grows with length squared.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/sliding-window.png" alt="Sliding window attention" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>A common practical fix is to let each token look back only a fixed number of tokens.</p><p>In the grid, each row is a token and dark cells are what it can see: itself and the three before it. For a 100,000-token document with a 4,096-token window, the work drops from n² to n × W, about 24× less.</p><p>The price is that nothing further back than the window is seen directly. Stacking layers lets some information pass along, one window at a time. Mistral 7B uses a 4K window.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="fixes-and-tests" aria-labelledby="fixes-and-tests-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="fixes-and-tests-h">Fixes and tests</h2></div>
+  <figure class="fig"><div class="card"><img src="images/stretch-position.png" alt="Four ways to stretch position" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>When a model must handle longer inputs than it was trained on, its position encoding has to be stretched. Four methods are common.</p><p><strong>Position interpolation</strong> squeezes all positions back into the trained range. It&#x27;s simple, but nearby tokens become harder to tell apart. <strong>NTK-aware scaling</strong> stretches the frequency base instead, so local detail stays sharper. <strong>YaRN</strong> treats fast and slow frequencies differently and adds a scaling factor. It gives the best quality but needs fine-tuning. <strong>ALiBi</strong> drops rotations and subtracts a penalty that grows with distance, which works at any length but must be chosen before training.</p><p><a href="../05-rotary-position-embeddings/">Part 5</a> shows the math behind the first three.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/needle-in-a-haystack.png" alt="Needle in a haystack" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>The standard test for long context is to hide one fact at different depths and context lengths, then ask for it back.</p><p>Each cell is one test: a context length (columns) and a depth where the fact was placed (rows). A model with real long-context ability stays green everywhere. A typical weaker model stays green at short lengths and at the edges, but turns red in the middle of long contexts. These numbers are made up to show the pattern.</p><p>Always test the start, the middle and the end. A single average score hides exactly the failure you care about.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/what-production-does.png" alt="What production systems actually do" width="2400" height="1160" loading="lazy" decoding="async"></div><figcaption><p>In practice, most systems avoid depending on the middle of a huge context.</p><p><strong>Retrieval</strong> fetches only the few relevant chunks, so you control what goes in. <strong>Sliding windows</strong> bound the memory. <strong>Placement</strong> puts instructions first and repeats key facts and the question at the end. <strong>Chunking</strong> splits a long document into overlapping pieces. A 128K document in 8K chunks with 2K overlap takes 21 passes, and the results are merged.</p><p>For a 100K-token document, retrieval is usually the better choice. A window keeps the cost down but can&#x27;t reach back far enough to answer questions about early parts.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/questions-to-ask.png" alt="Questions to ask about a context claim" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>When a model is sold on context length, ask four questions.</p><p>What is retrieval accuracy at 50% depth, at full length? How does perplexity change as the context grows? How was &quot;supported context&quot; measured? What do latency and memory look like at full length?</p><p>If a system claims 128K but finds only 30% of facts at 50% depth, the likely causes are position extrapolation and attention drift. Confirm with a needle test across depths, and a perplexity-by-position curve.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Accepted context length is not usable context length. Test the middle, not just the ends.</li><li>Three causes: position extrapolation, attention drifting to the edges, and n² cost.</li><li>One head&#x27;s score matrix is 34 GB at 128K tokens in FP16. FlashAttention never stores it.</li><li>Sliding windows turn n² into n × W, at the cost of distant context.</li><li>In production, retrieval and careful placement usually beat stuffing the whole context.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../03-prefill-vs-decode/"><span class="note-num">&larr; Part 3</span><span class="note-title">prefill vs decode</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../05-rotary-position-embeddings/"><span class="note-num">Part 5 &rarr;</span><span class="note-title">RoPE</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

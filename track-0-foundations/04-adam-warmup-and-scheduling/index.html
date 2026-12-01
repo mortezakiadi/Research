@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adam, Warmup and Scheduling | Track 0: Foundations</title>
+<meta name="description" content="How Adam gives every weight its own step, why weight decay must be decoupled, and how to shape the learning rate over time. Part 4 of 9 in Track 0: Foundations, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Adam, Warmup and Scheduling">
+<meta property="og:description" content="How Adam gives every weight its own step, why weight decay must be decoupled, and how to shape the learning rate over time.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-0-foundations/04-adam-warmup-and-scheduling/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 0: Foundations</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-0-foundations/04-adam-warmup-and-scheduling">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 0: Foundations · Part 4 of 9</p>
+    <h1>Adam, Warmup and Scheduling</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How Adam gives every weight its own step, why weight decay must be decoupled, and how to shape the learning rate over time.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-memory-wall/">1. the memory wall</a></li><li><a href="../02-gradient-flow-under-pressure/">2. gradient flow</a></li><li><a href="../03-sgd-and-momentum/">3. SGD and momentum</a></li><li><span aria-current="page">4. Adam and schedules</span></li><li><a href="../05-backprop-as-graph-transformation/">5. backprop as a graph</a></li><li><a href="../06-initialization-and-residual-connections/">6. init and residuals</a></li><li><a href="../07-scaling-laws-and-mu-transfer/">7. scaling laws</a></li><li><a href="../08-bandwidth-and-profiling/">8. bandwidth and profiling</a></li><li><a href="../09-the-debugging-flowchart/">9. debugging flowchart</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Adam divides each weight&#x27;s average gradient by its typical size, so steady weights take full steps and noisy ones take small steps. Around that, the learning rate needs a warmup to start safely and a decay to finish well.</p></div></section>
+<section class="wrap chapter" id="how-adam-works" aria-labelledby="how-adam-works-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="how-adam-works-h">How Adam works</h2></div>
+  <figure class="fig"><div class="card"><img src="images/adam-per-weight.png" alt="Adam gives every weight its own step" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Adam divides each weight&#x27;s average gradient by the typical size of its gradient. So each weight gets its own step size.</p><p>On the left, a weight sees the same gradient, 0.1, for 100 steps. Its average is 0.1 and its typical size (the RMS) is also 0.1. The ratio is about 1, so it moves a full learning rate each step.</p><p>On the right, a weight&#x27;s gradient flips between +1 and −1. Its average is close to zero, but its typical size is 1. The ratio is about 0.05, so it barely moves. Adam is a kind of normalization: what matters is how consistent a gradient is, not how big.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/adam-in-five-lines.png" alt="Adam in five lines" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The whole algorithm is five short lines. Each one has a plain job.</p><p><strong>1.</strong> Keep a running average of the gradient, called m. That&#x27;s the usual direction. <strong>2.</strong> Keep a running average of the gradient squared, called v. That&#x27;s how big the gradient usually is. <strong>3.</strong> Both averages start at zero, so divide each by a correction factor to undo that early bias. <strong>4.</strong> Divide m by √v (plus a tiny ε so you never divide by zero). <strong>5.</strong> Move the weight by the learning rate times that ratio.</p><p>Steps 1 and 5 alone are momentum. Step 4 is what makes Adam adaptive.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/bias-correction.png" alt="Why bias correction matters" width="2400" height="1160" loading="lazy" decoding="async"></div><figcaption><p>Both averages start at zero, so early on they are too small. Bias correction divides them back up to size.</p><p>After t steps, m has only reached (1 − 0.9ᵗ) of its true value and v has reached (1 − 0.999ᵗ). Because v recovers much more slowly, the ratio m ÷ √v comes out too large if you skip the correction. With a steady gradient it&#x27;s about 3× too big at step 1 and about 6.6× too big around step 12, still about 3.2× at step 100, and about 1.3× at step 1,000.</p><p>The green line shows the corrected version, which is right from the first step. Leaving the correction out makes the early steps far too aggressive. You&#x27;d need a much longer warmup to survive them.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/adam-vs-adamw.png" alt="Adam vs AdamW" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Weight decay must be applied outside Adam&#x27;s scaling. That&#x27;s the only difference between Adam with L2 and AdamW, and it matters.</p><p>With plain Adam, the decay term is added to the gradient. It then gets divided by √v like everything else. Weights with large gradients, like common embeddings, end up with almost no decay. Rarely updated weights end up with a lot.</p><p>AdamW subtracts the decay after the adaptive step, so every weight is pulled toward zero by the same fraction. That&#x27;s why transformers are trained with AdamW.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="the-learning-rate-over-time" aria-labelledby="the-learning-rate-over-time-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="the-learning-rate-over-time-h">The learning rate over time</h2></div>
+  <figure class="fig"><div class="card"><img src="images/warmup-and-cosine.png" alt="Warmup, then cosine decay" width="2400" height="1160" loading="lazy" decoding="async"></div><figcaption><p>The standard schedule for large models has two phases. First the learning rate ramps up in a straight line. Then it eases down along a cosine curve.</p><p>Here the run is 10,000 steps long. For the first 1,000 the rate climbs from 0 to its peak of 1e-4, so it&#x27;s 5e-5 at step 500. Then it follows half a cosine down toward 1e-6. Halfway through the decay it&#x27;s about 5e-5, and it reaches the floor at the end.</p><p>Warmup protects the start. The slow decay lets the model settle into a minimum at the end.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/why-warmup.png" alt="Why warmup is needed" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>At random initialization, gradients point in nearly random directions. Big steps in random directions cause loss spikes.</p><p>On the left, the first gradients disagree with each other, and taking full-size steps would amplify that noise. On the right, after a few hundred small steps, the gradients start to agree, and big steps are now safe.</p><p>Warmup is like letting an engine warm up before you drive fast. If a run shows NaN at step 50, when the learning rate is still tiny, the learning rate isn&#x27;t the cause. Look at the data, the initialization and the precision settings first.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/linear-scaling-rule.png" alt="The linear scaling rule" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>A bigger batch gives a less noisy gradient, so you can afford a bigger step. The simple rule: multiply the learning rate by the same factor as the batch.</p><p>Starting from batch 256 and lr 0.001, batch 2,048 gives lr 0.008, and batch 32,768 gives lr 0.128. For ImageNet this works up to roughly 32K, then breaks. Past that point, layer-wise optimizers like LARS and LAMB are used instead.</p><p>As an example, a 7B model tuned at batch 256, lr 3e-4 and 2,000 warmup steps would go to lr 2.4e-3 at batch 2,048. The warmup should grow too, so the larger rate doesn&#x27;t arrive before the gradients settle. Remember that <a href="../03-sgd-and-momentum/">Part 3</a> gave a gentler √k rule based on noise. The linear rule is more aggressive, and warmup is what makes it workable.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="in-practice" aria-labelledby="in-practice-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="in-practice-h">In practice</h2></div>
+  <figure class="fig"><div class="card"><img src="images/optimizer-mistakes.png" alt="Three common optimizer mistakes" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Three mistakes show up again and again. Each looks like a tuning problem but is really a setup problem.</p><p><strong>No bias correction:</strong> the first steps come out several times too large, so runs are unstable at the start or need a long warmup. <strong>Weight decay inside the gradient:</strong> Adam rescales it, so embeddings and other big-gradient weights barely decay. Use AdamW. <strong>Scaling the learning rate without scaling warmup:</strong> the larger rate hits before the gradients are stable.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/large-model-recipe.png" alt="A common large-model recipe" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>A recipe that large language model runs often start from: AdamW with β2 = 0.95, gradient clipping at 1.0, and warmup followed by cosine decay.</p><p>A slightly lower β2 (0.95 instead of 0.999) makes v react faster when the gradient size changes, which helps keep long runs stable. Clipping caps the total gradient norm so one bad batch can&#x27;t throw the weights far.</p><p>Adam&#x27;s state also adds up. Storing m and v in 8 bits instead of 32 cuts optimizer memory by 75%. For a 7B model that&#x27;s about 56 GB down to 14 GB, with little effect on quality. Adafactor is another option that keeps less state.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Adam divides the average gradient by its RMS. Steady gradients get full steps, noisy ones get small steps.</li><li>Bias correction undoes the zero start of m and v. Without it, early steps are several times too large.</li><li>Use AdamW: apply weight decay after the adaptive scaling, not inside the gradient.</li><li>Warm up linearly, then decay along a cosine. Warmup protects the noisy start.</li><li>Scaling batch by k, scale lr by k (up to a limit), and scale warmup too.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../03-sgd-and-momentum/"><span class="note-num">&larr; Part 3</span><span class="note-title">SGD and momentum</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../05-backprop-as-graph-transformation/"><span class="note-num">Part 5 &rarr;</span><span class="note-title">backprop as a graph</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

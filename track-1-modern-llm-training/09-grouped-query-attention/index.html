@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grouped Query Attention | Track 1: Modern LLM Training</title>
+<meta name="description" content="How sharing keys and values across groups of query heads cuts the KV cache, with little quality cost. Part 9 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Grouped Query Attention">
+<meta property="og:description" content="How sharing keys and values across groups of query heads cuts the KV cache, with little quality cost.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/09-grouped-query-attention/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/09-grouped-query-attention">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 9 of 11</p>
+    <h1>Grouped Query Attention</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How sharing keys and values across groups of query heads cuts the KV cache, with little quality cost.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-attention-as-routing/">1. attention as routing</a></li><li><a href="../02-the-kv-cache-trap/">2. the KV cache trap</a></li><li><a href="../03-prefill-vs-decode/">3. prefill vs decode</a></li><li><a href="../04-long-context-pathologies/">4. long context</a></li><li><a href="../05-rotary-position-embeddings/">5. RoPE</a></li><li><a href="../06-tokenization-tradeoffs/">6. tokenization</a></li><li><a href="../07-bpe-vocab-sizing/">7. BPE vocab sizing</a></li><li><a href="../08-data-mixtures-and-contamination/">8. data and contamination</a></li><li><span aria-current="page">9. GQA</span></li><li><a href="../10-mixture-of-experts/">10. mixture of experts</a></li><li><a href="../11-capstone-design-a-120m-llm/">11. capstone: 120M LLM</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Query heads rarely need fully separate keys and values. Grouped-query attention lets groups of query heads share them, which shrinks the KV cache and its projection matrices by the group size. Choose it early, and pick a count that splits evenly across GPUs.</p></div></section>
+<section class="wrap chapter" id="sharing-keys-and-values" aria-labelledby="sharing-keys-and-values-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="sharing-keys-and-values-h">Sharing keys and values</h2></div>
+  <figure class="fig"><div class="card"><img src="images/mha-gqa-mqa.png" alt="MHA, GQA and MQA" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>In standard multi-head attention, every query head has its own key and value head. Grouped-query attention lets a group of query heads share one.</p><p>On the left, four query heads each have their own keys and values. In the middle, two groups of two share a key/value head each. On the right, multi-query attention has all four share a single one.</p><p>Queries stay separate, so each head can still ask its own question. Only the keys and values, the part that has to be cached, are shared.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/llama-70b-gqa.png" alt="Llama 2 70B: why GQA was needed" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>For large models, the full multi-head cache doesn&#x27;t fit on practical hardware. GQA brings it back down.</p><p>Llama 2 70B has 64 query heads but only 8 KV heads. At batch 32 and 4K context in FP16, full MHA would need about 4.3 GB per layer and 344 GB over 80 layers. With 8 KV heads it&#x27;s 0.54 GB per layer and 43 GB in total, 8× less.</p><p>The quality cost is small. That one choice is a big part of what made the 70B model practical to serve.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/projections-shrink.png" alt="The projection matrices shrink too" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>GQA also makes the key and value weight matrices smaller.</p><p>With width 8,192 and head size 128, the query matrix stays 8,192 × 8,192, about 67M parameters. With 8 KV heads, the key and value matrices are only 8,192 × 1,024, about 8.4M each instead of 67M.</p><p>The queries keep their full width and expressiveness. Only the cached side gets narrower.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/how-gqa-runs.png" alt="How GQA runs" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The computation is ordinary attention with one extra step.</p><p>Project the queries at full width into 64 heads. Project keys and values narrowly into 8 heads. Then repeat each key/value head for the 8 query heads in its group and run normal attention.</p><p>Fast kernels, including FlashAttention-2, don&#x27;t actually copy the keys and values. They just point each query head at its group&#x27;s shared head, so memory stays small.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="choosing-a-configuration" aria-labelledby="choosing-a-configuration-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="choosing-a-configuration-h">Choosing a configuration</h2></div>
+  <figure class="fig"><div class="card"><img src="images/tp-fit.png" alt="Fit KV heads to tensor parallelism" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>When a model is split across GPUs, each GPU must hold a whole number of KV heads.</p><p>With 8 KV heads on 8 GPUs, each GPU gets exactly one, which is simple and efficient. With 6 KV heads on 8 GPUs, each would get 0.75. The heads have to be split or copied across GPUs, and communication goes up.</p><p>Pick a KV head count that divides evenly by your tensor-parallel degree. Powers of 2 make that easy. For a model with 48 query heads on 8 GPUs, 8 KV heads works and 6 doesn&#x27;t.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/work-backward.png" alt="Work backward from memory" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Choose the number of KV heads by starting from how much memory you have for the cache.</p><p>For a 70B model at batch 16 and 4K context in FP16, full MHA needs about 172 GB. 16 KV heads need about 43 GB. 8 KV heads need about 21.5 GB. If a GPU has only 8 GB free after weights, none of these fit, and you&#x27;d need a smaller batch, a shorter context, an INT8 cache or more GPUs.</p><p>A good default for large models is about 8 KV heads. Go further only if your measurements show you must, and check long-context retrieval and tool use as well as perplexity.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/sharing-too-far.png" alt="When sharing goes too far" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>GQA fails in a few predictable ways.</p><p>Going all the way to one KV head (MQA) can cost 3-5% quality on tasks that need varied attention. KV heads that don&#x27;t divide by the tensor-parallel degree cause heavy communication. Converting a trained MHA model by averaging its heads, without retraining, drops quality sharply. Uptraining on about 5% of the original tokens recovers most of it.</p><p>And GQA stacks with other savings. Add an INT8 cache and 8× becomes 16×.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>GQA lets groups of query heads share one key/value head.</li><li>Llama 2 70B: 64 query heads, 8 KV heads, 8× smaller cache.</li><li>Only K and V get narrower. The queries keep full width.</li><li>Pick a KV head count that divides evenly by your tensor-parallel degree.</li><li>Start from free memory and choose the fewest KV heads that fits. About 8 is a good default.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../08-data-mixtures-and-contamination/"><span class="note-num">&larr; Part 8</span><span class="note-title">data and contamination</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../10-mixture-of-experts/"><span class="note-num">Part 10 &rarr;</span><span class="note-title">mixture of experts</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

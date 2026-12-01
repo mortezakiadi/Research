@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capstone: Design a 120M LLM | Track 1: Modern LLM Training</title>
+<meta name="description" content="Design a small language model from scratch, with a number behind every choice, then estimate, build and debug it. Part 11 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Capstone: Design a 120M LLM">
+<meta property="og:description" content="Design a small language model from scratch, with a number behind every choice, then estimate, build and debug it.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/11-capstone-design-a-120m-llm/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/11-capstone-design-a-120m-llm">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 11 of 11</p>
+    <h1>Capstone: Design a 120M LLM</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Design a small language model from scratch, with a number behind every choice, then estimate, build and debug it.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-attention-as-routing/">1. attention as routing</a></li><li><a href="../02-the-kv-cache-trap/">2. the KV cache trap</a></li><li><a href="../03-prefill-vs-decode/">3. prefill vs decode</a></li><li><a href="../04-long-context-pathologies/">4. long context</a></li><li><a href="../05-rotary-position-embeddings/">5. RoPE</a></li><li><a href="../06-tokenization-tradeoffs/">6. tokenization</a></li><li><a href="../07-bpe-vocab-sizing/">7. BPE vocab sizing</a></li><li><a href="../08-data-mixtures-and-contamination/">8. data and contamination</a></li><li><a href="../09-grouped-query-attention/">9. GQA</a></li><li><a href="../10-mixture-of-experts/">10. mixture of experts</a></li><li><span aria-current="page">11. capstone: 120M LLM</span></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Before writing training code, you can work out the parameter count, the serving cache, the training time and the memory on paper. Then two cheap checks, overfitting one batch and clipping gradients, prevent most failed runs.</p></div></section>
+<section class="wrap chapter" id="design" aria-labelledby="design-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="design-h">Design</h2></div>
+  <figure class="fig"><div class="card"><img src="images/the-brief.png" alt="The brief" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The capstone puts every earlier part to work on one design: a small language model you could train yourself.</p><p>The targets: train on one 80 GB A100 in about 3 hours, handle 2,048 tokens of context, and serve on a 24 GB RTX 3090. The budget is about 120M parameters.</p><p>The rule for the whole exercise is that every choice gets a number attached. Nothing is in the design just because it&#x27;s &quot;good practice&quot;.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/architecture.png" alt="The architecture" width="2400" height="1280" loading="lazy" decoding="async"></div><figcaption><p>The design is a small GPT-style stack with two modern pieces: grouped-query attention and RoPE.</p><p>Token IDs go into a 32K × 768 embedding. Then come 12 identical blocks. Each block normalizes first (pre-norm), runs attention with 12 query heads and 4 key/value heads with RoPE applied inside, adds the residual, then normalizes and runs a 768 → 3,072 → 768 feed-forward block and adds the residual again. A final LayerNorm feeds the output head, which reuses the embedding matrix.</p><p>Every choice traces to an earlier part: pre-norm from <a href="../../track-0-foundations/06-initialization-and-residual-connections/">Track 0</a>, GQA from <a href="../09-grouped-query-attention/">Part 9</a>, RoPE from <a href="../05-rotary-position-embeddings/">Part 5</a>, and the vocabulary from <a href="../06-tokenization-tradeoffs/">Part 6</a>.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/count-parameters.png" alt="Counting the parameters" width="2400" height="1160" loading="lazy" decoding="async"></div><figcaption><p>Count the parameters by hand before writing any code. It&#x27;s a few lines of arithmetic.</p><p>The embedding is 32,000 × 768 = 24,576,000. Each layer&#x27;s attention has two full 768 × 768 matrices for queries and output, and two narrow 768 × 256 matrices for keys and values (4 heads × 64). The feed-forward block is 2 × 768 × 3,072. With the LayerNorms, each layer has 6,294,528 parameters, and 12 layers have 75,534,336.</p><p>The total is about 100.1M, under the 120M budget, and 24.5% of it is the embedding table. The estimates below use the 120M budget figure, which keeps them on the safe side.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/vocab-budget.png" alt="Vocabulary eats the budget" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>At this size, the vocabulary choice decides how much of the model does the actual thinking.</p><p>At width 768, a 32K vocabulary costs 24.6M parameters, about 20% of the budget. 50K costs 38.4M, about 32%. 100K costs 76.8M, about 64%, which would leave little for the transformer layers.</p><p>32K gives good English compression and keeps most parameters in the layers.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="estimate" aria-labelledby="estimate-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="estimate-h">Estimate</h2></div>
+  <figure class="fig"><div class="card"><img src="images/serving-kv.png" alt="KV cache for serving" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Check the serving memory before training, while the architecture can still change.</p><p>With 12 layers, 4 KV heads of size 64 and 2,048 tokens in BF16, each sequence needs 25.2 MB of cache. A batch of 64 needs about 1.6 GB. With 12 KV heads (full MHA) it would be 75.5 MB per sequence and about 4.8 GB for 64.</p><p>The weights are only about 0.2 GB in BF16, so batch 64 fits easily on a 24 GB card. GQA costs a few percent more compute in training and saves 67% of the cache.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/training-time.png" alt="How long will it train" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The 6ND rule from <a href="../../track-0-foundations/07-scaling-laws-and-mu-transfer/">Track 0</a> gives the wall-clock time.</p><p>At 20 tokens per parameter, 120M parameters need 2.4B tokens. That&#x27;s 6 × 120M × 2.4B ≈ 1.73e+18 FLOPs. An A100 peaks at 312 TFLOP/s in BF16, and a realistic 40% utilization gives 124.8 TFLOP/s. The run takes about 13,846 seconds, roughly 3.8 hours.</p><p>That&#x27;s close to the 3-hour target. With the exact 100M count it&#x27;s about 3.2 hours.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/training-memory.png" alt="Training memory, roughly" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>At this size, the model&#x27;s own memory is small. Activations are what fill the GPU.</p><p>Weights, gradients and Adam&#x27;s two states come to about 16 bytes per parameter, about 1.6 GB for 100M parameters. Activations grow with batch size, sequence length, width and depth, and take most of the 80 GB.</p><p>Without FlashAttention, each layer would also store 12 × 2,048² attention scores per sequence. That alone can add tens of GB at a useful batch size. Use FlashAttention or another memory-efficient attention kernel.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="build-and-debug" aria-labelledby="build-and-debug-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="build-and-debug-h">Build and debug</h2></div>
+  <figure class="fig"><div class="card"><img src="images/before-the-run.png" alt="Before the 3-hour run" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>The most expensive mistake is starting a long run before a two-minute test.</p><p>First, train on one batch for about 50 steps. A correct model and training loop can memorize a single batch, so the loss should fall close to zero. If it doesn&#x27;t, there&#x27;s a bug.</p><p>Then check the basics: warmup on, gradient clipping at 1.0, BF16 compute with FP32 optimizer state, and embeddings initialized at std 0.02. A learning rate of 3e-4 is a sensible peak at this size. 5e-4 risks a spike a few hundred steps in.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/nan-at-500.png" alt="A NaN at step 500" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>A worked failure. The loss falls smoothly for 499 steps, then becomes NaN at step 500.</p><p>The gradient norm was 0.8 at step 499 and 47.3 at step 500, a jump of about 59× in one step. A rare batch produced a huge gradient, and either there was no clipping or the limit was set too high. The update threw the weights into a range where the numbers overflowed.</p><p>The first fix is to add or tighten gradient clipping to a maximum norm of 1.0. If it happens again, lower the peak learning rate and look at the batch.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/double-context.png" alt="Doubling the context to 4,096" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Every extension has a cost you can work out in advance.</p><p>Going from 2,048 to 4,096 tokens makes the attention score matrix 4× bigger (if you aren&#x27;t using FlashAttention), doubles the KV cache and roughly doubles activation memory. To stay inside 80 GB you&#x27;d halve the batch or add gradient checkpointing, and training takes about twice as long for the same number of tokens.</p><p>Switching from GQA to MHA at the same time multiplies the KV cache per sequence by (12 × 4,096) ÷ (4 × 2,048) = 6.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/size-vs-data.png" alt="Budget is fixed, so size and data trade" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The last lesson of the capstone: with fixed compute, you choose model size and token count together.</p><p>A 300M model in the same 3 hours would see only about 40% as many tokens, under 1B, so it would be under-trained. Keeping 120M and training much longer, say 10B tokens, over-trains it by Chinchilla&#x27;s measure but makes it cheaper to serve. That&#x27;s the choice the Llama models made.</p><p>Estimate first, then build, and keep a list of predicted failures with their cheapest fixes. That&#x27;s how labs avoid burning GPU hours on mistakes they could have seen coming.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>12 layers, width 768, 12 query / 4 KV heads, FFN 3,072, 32K vocab: about 100M parameters.</li><li>At this size the vocabulary is about a quarter of the parameters. Keep it at 32K.</li><li>GQA cuts the serving cache from about 75 MB to 25 MB per 2K-token sequence.</li><li>6 × 120M × 2.4B ≈ 1.7e18 FLOPs, about 3.8 hours on one A100 at 40% utilization.</li><li>Overfit one batch before the long run, and clip gradients at 1.0.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../10-mixture-of-experts/"><span class="note-num">&larr; Part 10</span><span class="note-title">mixture of experts</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../../"><span class="note-num">Done &rarr;</span><span class="note-title">Back to the series</span><span class="note-cta">See all tracks</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

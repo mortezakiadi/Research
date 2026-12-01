@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Initialization and Residual Connections | Track 0: Foundations</title>
+<meta name="description" content="Why the scale of random weights must depend on layer width, and how a single plus sign lets networks go deep. Part 6 of 9 in Track 0: Foundations, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Initialization and Residual Connections">
+<meta property="og:description" content="Why the scale of random weights must depend on layer width, and how a single plus sign lets networks go deep.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-0-foundations/06-initialization-and-residual-connections/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 0: Foundations</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-0-foundations/06-initialization-and-residual-connections">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 0: Foundations · Part 6 of 9</p>
+    <h1>Initialization and Residual Connections</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why the scale of random weights must depend on layer width, and how a single plus sign lets networks go deep.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-memory-wall/">1. the memory wall</a></li><li><a href="../02-gradient-flow-under-pressure/">2. gradient flow</a></li><li><a href="../03-sgd-and-momentum/">3. SGD and momentum</a></li><li><a href="../04-adam-warmup-and-scheduling/">4. Adam and schedules</a></li><li><a href="../05-backprop-as-graph-transformation/">5. backprop as a graph</a></li><li><span aria-current="page">6. init and residuals</span></li><li><a href="../07-scaling-laws-and-mu-transfer/">7. scaling laws</a></li><li><a href="../08-bandwidth-and-profiling/">8. bandwidth and profiling</a></li><li><a href="../09-the-debugging-flowchart/">9. debugging flowchart</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Every layer multiplies its signal by a factor that depends on weight variance and width. Above 1, values explode with depth. Below 1, they vanish. Initialization sets that factor to 1, and residual connections give gradients a path that doesn&#x27;t shrink.</p></div></section>
+<section class="wrap chapter" id="the-variance-problem" aria-labelledby="the-variance-problem-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="the-variance-problem-h">The variance problem</h2></div>
+  <figure class="fig"><div class="card"><img src="images/layers-multiply.png" alt="Each layer multiplies the signal" width="2400" height="1160" loading="lazy" decoding="async"></div><figcaption><p>Every layer multiplies the size of its signal by some factor. Over many layers, that factor compounds.</p><p>For a linear layer, the variance of the output is fan_in × Var(W) × the variance of the input. Call that product the per-layer factor. At 1.1, the variance after 50 layers is about 117 times bigger. At 0.9 it&#x27;s about 0.005, almost nothing. Only a factor of exactly 1 keeps the signal steady.</p><p>The same thing happens to gradients on the way back. So the goal of initialization is simple: choose the weight variance so the per-layer factor is 1.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/std-one-blows-up.png" alt="A std of 1.0 blows up" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>A weight std of 1.0 sounds harmless. In a wide network it&#x27;s a disaster.</p><p>With width 512 and std 1.0, each linear layer multiplies the variance by 512. ReLU then halves it, so the factor is 256. By layer 10 the variance is 256¹⁰, about 1e24. Numbers that big overflow and the loss is NaN on the very first step.</p><p>The fix is to set the std so the factor is 1. For ReLU that&#x27;s √(2 ÷ 512) ≈ 0.0625.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="two-standard-recipes" aria-labelledby="two-standard-recipes-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="two-standard-recipes-h">Two standard recipes</h2></div>
+  <figure class="fig"><div class="card"><img src="images/xavier-and-he.png" alt="Xavier and He initialization" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Two formulas cover almost every case. Xavier is for activations that are symmetric around zero. He is for ReLU.</p><p>Keeping the forward signal steady needs Var(W) = 1 ÷ fan_in. Keeping the backward signal steady needs 1 ÷ fan_out. Xavier splits the difference: std = √(2 ÷ (fan_in + fan_out)). He uses std = √(2 ÷ fan_in), twice the forward variance, because ReLU throws half of it away.</p><p>For a layer with fan_in 1,024 and fan_out 4,096, Xavier gives about 0.0198 and He gives about 0.0442. If GELU comes next, Xavier is the better pick, because GELU is close to symmetric near zero.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/relu-halves.png" alt="Why ReLU needs twice the variance" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>ReLU turns every negative value into zero. For inputs centered on zero, that removes about half the variance.</p><p>On the left are values before ReLU, with variance 1. On the right, the positive half is unchanged and the negative half is flattened to zero. The variance drops to about half.</p><p>If you don&#x27;t make up for that loss, the signal halves at every layer and fades away. He initialization doubles the weight variance to cancel it.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/match-init.png" alt="Match the init to the activation" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Using the wrong formula is a common, silent mistake.</p><p>With ReLU, Xavier is too small and the signal fades. With tanh or sigmoid, He is twice too much, because those functions keep the variance near zero instead of halving it, and activations grow layer by layer. GELU behaves like tanh near zero, so Xavier is the safer choice.</p><p>Different parts of a model also have different fan-in and fan-out. A single std of 0.02 everywhere is a fine rough start, but it isn&#x27;t ideal for very deep or very wide models.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="residual-connections" aria-labelledby="residual-connections-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="residual-connections-h">Residual connections</h2></div>
+  <figure class="fig"><div class="card"><img src="images/residual-highway.png" alt="A residual connection adds a highway" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>A residual connection adds the input straight to the output: y = x + F(x). That one plus sign changes how gradients flow.</p><p>For a plain layer, the gradient that flows back is ∂F/∂x. If that&#x27;s small, it shrinks at every layer. For a residual layer it&#x27;s 1 + ∂F/∂x. The 1 comes from the skip path, the green arrow that goes around F.</p><p>Even when F&#x27;s own gradient is tiny, the gradient passes through the skip path unchanged. This is why networks with residual connections can be hundreds or even a thousand layers deep.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/gradient-reach.png" alt="How much gradient reaches layer k" width="2400" height="1160" loading="lazy" decoding="async"></div><figcaption><p>Compare a plain stack with a residual one when each block&#x27;s own gradient factor is 0.8.</p><p>Without skip paths, the gradient 50 layers back is 0.8^50 ≈ 1.4e-5. In FP16, a little more depth or a smaller factor would push it below the floor from <a href="../02-gradient-flow-under-pressure/">Part 2</a>. With skip paths, the identity route carries the gradient all the way back at full size.</p><p>This is simplified: real residual gradients also include the blocks&#x27; own terms. But the key point holds. The skip path guarantees a route that doesn&#x27;t shrink.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/pre-vs-post-norm.png" alt="Pre-norm vs post-norm" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Where you put LayerNorm matters. Modern transformers put it before each block, not after.</p><p>Post-norm, used in the original Transformer, normalizes after the add: y = LayerNorm(x + F(x)). The normalization sits on the main path, so the clean skip route is broken. Pre-norm, used from GPT-2 on, normalizes only the input to the block: y = x + F(LayerNorm(x)). The skip path stays clean.</p><p>Pre-norm trains more stably, especially in deep models, and usually needs less warmup.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/residual-scaling.png" alt="Scaling the residual branches" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Each residual branch adds its own variance to the main stream. In a deep model that adds up, so the branch outputs are scaled down.</p><p>A 48-layer transformer has 96 branches, one attention and one feed-forward per layer. If each adds unit variance, the stream ends up at 1 + 96 = 97 times its starting variance. GPT-2 style scaling multiplies each branch&#x27;s output by 1/√(2 × 48) ≈ 0.102, so each adds only 1/96 and the total ends at about 2.</p><p>Without the scaling, activations grow with depth and deep models become unstable.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/transformer-init.png" alt="A typical transformer starting point" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Most transformer codebases start from roughly these values.</p><p>Embeddings use a normal distribution with std 0.02. Attention projections use Xavier or a small fixed std. Feed-forward layers use He for ReLU and Xavier for GELU. The output of every residual branch gets the extra 1/√(2 × layers) factor.</p><p>Why 0.02? It works well in practice for language models. The exact value matters less than being in the right range.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Each layer multiplies variance by fan_in × Var(W). Aim for a factor of 1.</li><li>Xavier: √(2 ÷ (fan_in + fan_out)) for symmetric activations. He: √(2 ÷ fan_in) for ReLU.</li><li>Residual connections make the gradient 1 + ∂F/∂x, a highway to early layers.</li><li>Pre-norm keeps the skip path clean and trains more stably than post-norm.</li><li>Scale residual branch outputs by 1/√(2 × layers) so the stream&#x27;s variance doesn&#x27;t grow with depth.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../05-backprop-as-graph-transformation/"><span class="note-num">&larr; Part 5</span><span class="note-title">backprop as a graph</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../07-scaling-laws-and-mu-transfer/"><span class="note-num">Part 7 &rarr;</span><span class="note-title">scaling laws</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

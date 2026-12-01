@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prefill vs Decode | Track 1: Modern LLM Training</title>
+<meta name="description" content="LLM inference is two workloads on one GPU. One is limited by compute, the other by memory. Part 3 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Prefill vs Decode">
+<meta property="og:description" content="LLM inference is two workloads on one GPU. One is limited by compute, the other by memory.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/03-prefill-vs-decode/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/03-prefill-vs-decode">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 3 of 11</p>
+    <h1>Prefill vs Decode</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">LLM inference is two workloads on one GPU. One is limited by compute, the other by memory.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-attention-as-routing/">1. attention as routing</a></li><li><a href="../02-the-kv-cache-trap/">2. the KV cache trap</a></li><li><span aria-current="page">3. prefill vs decode</span></li><li><a href="../04-long-context-pathologies/">4. long context</a></li><li><a href="../05-rotary-position-embeddings/">5. RoPE</a></li><li><a href="../06-tokenization-tradeoffs/">6. tokenization</a></li><li><a href="../07-bpe-vocab-sizing/">7. BPE vocab sizing</a></li><li><a href="../08-data-mixtures-and-contamination/">8. data and contamination</a></li><li><a href="../09-grouped-query-attention/">9. GQA</a></li><li><a href="../10-mixture-of-experts/">10. mixture of experts</a></li><li><a href="../11-capstone-design-a-120m-llm/">11. capstone: 120M LLM</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Prefill reads the whole prompt at once and is limited by compute. Decode writes one token at a time, rereading all the weights and cache each time, so it&#x27;s limited by memory bandwidth. Good serving systems schedule the two so neither blocks the other.</p></div></section>
+<section class="wrap chapter" id="two-workloads-in-one" aria-labelledby="two-workloads-in-one-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="two-workloads-in-one-h">Two workloads in one</h2></div>
+  <figure class="fig"><div class="card"><img src="images/two-phases.png" alt="Prefill and decode" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Serving a language model is two jobs sharing one GPU, and they want opposite things from it.</p><p><strong>Prefill</strong> reads the whole prompt in one pass. It runs big matrix multiplies and writes the KV cache for every prompt token. It&#x27;s compute-bound and likes large batches. <strong>Decode</strong> then writes the reply one token at a time. Each token needs a full pass that rereads all the weights and the whole KV cache. It&#x27;s bandwidth-bound.</p><p>Making one faster often makes the other worse, so you first need to know which one your traffic spends its time in.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/math-per-byte.png" alt="Math per byte, decode vs prefill" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The difference comes down to arithmetic intensity.</p><p>For a 70B model in FP16, one decode token does about 2 × 70B = 140 GFLOPs and must read 140 GB of weights. That&#x27;s about 1 FLOP per byte. A 4K-token prefill reads the same 140 GB once but does 4,096 times the math, about 4,096 FLOPs per byte.</p><p>The A100&#x27;s ridge point is 156. Decode sits far to the left of it, prefill far to the right. Prefill spreads the cost of reading the weights across every prompt token. Decode can&#x27;t.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="why-decode-is-slow" aria-labelledby="why-decode-is-slow-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="why-decode-is-slow-h">Why decode is slow</h2></div>
+  <figure class="fig"><div class="card"><img src="images/decode-idle.png" alt="Why decode leaves the GPU idle" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>In decode, the math finishes almost at once. The GPU spends the rest of the step waiting for memory.</p><p>With 300 TFLOP/s, the 140 GFLOPs for one token take about 0.47 ms. Streaming 140 GB of weights at 2 TB/s takes about 70 ms. So the math units are busy for well under 1% of each step.</p><p>No faster kernel fixes that, because the kernel isn&#x27;t the limit. Moving fewer bytes, or using each byte for more work, does.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/batch-decode.png" alt="Batching decode across users" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The main way to use the GPU better during decode is to serve many users in the same pass.</p><p>The weights are read once per step no matter how many sequences share it. With 32 sequences, the math grows to about 15 ms while the 70 ms of weight reading stays the same, so the GPU goes from under 1% busy to about 21%. Each sequence also reads its own KV cache, which this simple sum leaves out.</p><p>That&#x27;s why servers like vLLM batch decode steps across many requests continuously.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/ttft-and-tps.png" alt="Time to first token and tokens per second" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Users feel two numbers. Each phase sets one of them.</p><p>Time to first token is how long before the answer starts. Prefill sets it, so it depends on compute and prompt length. Tokens per second is how fast the answer streams. Decode sets it, so it depends on memory bandwidth.</p><p>A chatbot with short prompts and long answers lives on tokens per second. A document Q&amp;A tool with long prompts and short answers lives on time to first token. If 80% of your answers are under 50 tokens, focus on time to first token and keep prefills from blocking each other.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="scheduling-both" aria-labelledby="scheduling-both-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="scheduling-both-h">Scheduling both</h2></div>
+  <figure class="fig"><div class="card"><img src="images/chunked-prefill.png" alt="Chunked prefill" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>A long prompt can block everyone else. Chunked prefill splits it into pieces and lets other users&#x27; decode steps run in between.</p><p>In the top row, an 8K prompt is prefilled in one 80 ms block, and every other user&#x27;s stream stalls until it&#x27;s done. In the bottom row, the same prompt is split into four 2K chunks of about 20 ms each. Between chunks, the purple slots let other requests keep generating.</p><p>The scheduler decides how many prefill and decode tokens to put in each step. Too much prefill starves the streams. Too much decode makes new requests wait.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/batching-strategies.png" alt="Batching strategies" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Four ways to batch, each with its own trade-off.</p><p>Static batching is simple and fine for offline jobs, but short requests wait for long ones. Continuous batching adds and removes requests every step, which suits live serving. Prefill-heavy batching groups many prompts, which suits retrieval-heavy workloads. Most production servers, such as vLLM and TensorRT-LLM, use continuous batching with chunked prefill.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/production-patterns.png" alt="How large deployments split the work" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Large deployments use a few more tricks, all built on the same split.</p><p><strong>Separate pools:</strong> some GPUs only prefill and hand the cache to others that only decode. <strong>Speculative decoding:</strong> a small draft model proposes a few tokens and the big model checks them all in one pass, which is cheap because decode is bandwidth-bound. <strong>Prompt caching:</strong> a shared system prompt is prefilled once and its cache reused. <strong>Lower precision for decode:</strong> INT8 or INT4 weights halve or quarter the bytes read per token.</p><p>If a system shows 95% GPU use in prefill and 5% in decode, the two biggest levers are bigger decode batches and fewer bytes per token.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Prefill is compute-bound. Decode is memory-bandwidth-bound.</li><li>A 70B decode step does about 1 FLOP per byte. A 4K prefill does about 4,096.</li><li>Batching many sequences is the main way to keep the GPU busy during decode.</li><li>Prefill sets time to first token. Decode sets tokens per second.</li><li>Chunked prefill with continuous batching keeps long prompts from blocking everyone else.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../02-the-kv-cache-trap/"><span class="note-num">&larr; Part 2</span><span class="note-title">the KV cache trap</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../04-long-context-pathologies/"><span class="note-num">Part 4 &rarr;</span><span class="note-title">long context</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

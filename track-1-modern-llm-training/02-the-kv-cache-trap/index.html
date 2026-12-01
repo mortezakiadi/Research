@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The KV Cache Trap | Track 1: Modern LLM Training</title>
+<meta name="description" content="Why the KV cache, not the weights, often decides how many users a model can serve, and why that&#x27;s set at training time. Part 2 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="The KV Cache Trap">
+<meta property="og:description" content="Why the KV cache, not the weights, often decides how many users a model can serve, and why that&#x27;s set at training time.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/02-the-kv-cache-trap/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/02-the-kv-cache-trap">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 2 of 11</p>
+    <h1>The KV Cache Trap</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why the KV cache, not the weights, often decides how many users a model can serve, and why that&#x27;s set at training time.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-attention-as-routing/">1. attention as routing</a></li><li><span aria-current="page">2. the KV cache trap</span></li><li><a href="../03-prefill-vs-decode/">3. prefill vs decode</a></li><li><a href="../04-long-context-pathologies/">4. long context</a></li><li><a href="../05-rotary-position-embeddings/">5. RoPE</a></li><li><a href="../06-tokenization-tradeoffs/">6. tokenization</a></li><li><a href="../07-bpe-vocab-sizing/">7. BPE vocab sizing</a></li><li><a href="../08-data-mixtures-and-contamination/">8. data and contamination</a></li><li><a href="../09-grouped-query-attention/">9. GQA</a></li><li><a href="../10-mixture-of-experts/">10. mixture of experts</a></li><li><a href="../11-capstone-design-a-120m-llm/">11. capstone: 120M LLM</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Every generated token has to read the keys and values of every earlier token, so they are cached. The cache grows with batch, context, layers and KV heads. The last two are fixed when training starts, so serving costs are partly locked in before the model exists.</p></div></section>
+<section class="wrap chapter" id="the-formula" aria-labelledby="the-formula-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="the-formula-h">The formula</h2></div>
+  <figure class="fig"><div class="card"><img src="images/kv-formula.png" alt="The KV cache formula" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>During generation, the model keeps the keys and values of every earlier token so it doesn&#x27;t have to recompute them. That store is the KV cache, and its size is one multiplication.</p><p>KV memory = batch × sequence length × layers × 2 × KV heads × head dimension × bytes per number. The 2 is there because both keys and values are stored.</p><p>The orange terms can change at deploy time: how many users, how long a context, what precision. The purple terms are part of the architecture. Once training starts they&#x27;re fixed. Pick them badly and no serving trick can fully save you.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/llama-7b-walk.png" alt="Llama 2 7B, worked through" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Here is the formula for a real model, one line at a time.</p><p>Llama 2 7B has 32 layers and 32 KV heads of size 128, stored in FP16. For one sequence of 4,096 tokens, the keys for one layer take 4,096 × 32 × 128 × 2 bytes ≈ 33.6 MB, and the values take the same. That&#x27;s about 67 MB per layer, and about 2.15 GB across all 32 layers.</p><p>Every term scales it in a straight line. Double the context, double the cache. Double the batch, double it again. Cut the KV heads by 4 with GQA, and it shrinks by 4.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="what-it-costs-you" aria-labelledby="what-it-costs-you-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="what-it-costs-you-h">What it costs you</h2></div>
+  <figure class="fig"><div class="card"><img src="images/how-many-users.png" alt="How many users fit" width="2400" height="1160" loading="lazy" decoding="async"></div><figcaption><p>The KV cache decides how many requests a GPU can serve at once.</p><p>On a 40 GB A100, the 7B model&#x27;s FP16 weights take 14 GB, leaving 26 GB. With 32 KV heads each 4K sequence needs 2.15 GB, so about 12 fit (ignoring activations and overhead). With 8 KV heads it&#x27;s 0.54 GB each, and about 48 fit.</p><p>Same model size, same GPU, four times the users. That&#x27;s why the number of KV heads is really a business decision.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/where-80gb-goes.png" alt="Where the 80 GB goes" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>On an 80 GB card, the weights are fixed. Everything left over is room for the KV cache.</p><p>For one 4K sequence, the 7B model uses 14 GB for weights, about 2.15 GB for the cache and about 0.5 GB for the current token&#x27;s activations. Roughly 63 GB is free.</p><p>Every extra user and every extra token takes a slice of that free space. When it runs out, the server must turn requests away or crash.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/long-context-memory.png" alt="Long context is a memory problem" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Attention&#x27;s quadratic compute gets most of the attention. For serving, the KV cache&#x27;s straight-line memory growth is often the real limit.</p><p>For one sequence, the 7B model with 32 KV heads needs about 2.1 GB at 4K, 17 GB at 32K, 69 GB at 128K and 550 GB at 1M tokens. A 70B model with only 8 KV heads and 80 layers needs about 0.62× as much: 1.3 GB, 10.7 GB, 43 GB and 344 GB.</p><p>The bigger model needs a smaller cache, because of GQA. <a href="../09-grouped-query-attention/">Part 9</a> explains how that works.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="managing-it" aria-labelledby="managing-it-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="managing-it-h">Managing it</h2></div>
+  <figure class="fig"><div class="card"><img src="images/manage-the-cache.png" alt="Four ways to manage the cache" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>When the cache won&#x27;t fit, production systems reach for one of four tools.</p><p><strong>Sliding window:</strong> keep only the last N tokens, so memory stays bounded, but the model can&#x27;t see further back. Mistral 7B uses this. <strong>Attention sinks:</strong> always keep the first few tokens as well as the recent ones, because models lean heavily on them. <strong>INT8 cache:</strong> store keys and values in 1 byte instead of 2, which halves the cache with little quality loss if calibrated per layer. <strong>PagedAttention:</strong> split the cache into fixed blocks, like an operating system&#x27;s virtual memory, so little space is wasted. vLLM introduced it.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/diagnose-oom.png" alt="Diagnose an OOM at batch 16" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>A worked diagnosis. A model runs at batch 8 on an 80 GB GPU but runs out of memory at batch 16.</p><p>Each sequence&#x27;s KV cache is 4 GB. At batch 8 that&#x27;s 32 GB plus 14 GB of weights, 46 GB in total. At batch 16 it&#x27;s 64 GB plus 14, 78 GB, and activations and memory fragmentation take the last few GB.</p><p>The first fix is to cap the batch around 12. If you need more users, quantize the cache to INT8 to bring each sequence to about 2 GB. Longer term, a model with fewer KV heads changes the math.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/continuous-batching.png" alt="Static vs continuous batching" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Requests finish at different times. How you refill the batch decides how much of the GPU you actually use.</p><p>With static batching, the batch runs until its longest request finishes. Short requests leave their slots idle, the red dashed bars. With continuous batching, a slot that finishes takes a new request straight away. The green bars are new requests moving into freed slots.</p><p>Other everyday tricks: prompt caching shares the KV cache of a common prefix, like a system prompt, across requests. Speculative decoding drafts several tokens and checks them in one pass.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>KV memory = batch × seq × layers × 2 × KV heads × head dim × bytes.</li><li>Llama 2 7B at 4K tokens: about 2.15 GB per sequence in FP16.</li><li>Layers, KV heads and head size are fixed at training time. Batch, context and precision aren&#x27;t.</li><li>Long context is mostly a memory problem: the cache grows in a straight line with tokens.</li><li>Sliding windows, sinks, INT8 caches and paging manage the cache. GQA shrinks it at the source.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../01-attention-as-routing/"><span class="note-num">&larr; Part 1</span><span class="note-title">attention as routing</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../03-prefill-vs-decode/"><span class="note-num">Part 3 &rarr;</span><span class="note-title">prefill vs decode</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

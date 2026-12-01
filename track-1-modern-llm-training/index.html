@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track 1: Modern LLM Training | Frontier AI research foundations</title>
+<meta name="description" content="Short guides, full of pictures, on the design decisions inside modern language models: attention as routing, the KV cache, prefill vs decode, long context, rotary embeddings, tokenization, data mixtures, grouped-query attention and mixture of experts, ending with a capstone design. Each part explains one idea in simple words.">
+<meta property="og:title" content="Track 1: Modern LLM Training">
+<meta property="og:description" content="The architecture choices that decide what a language model costs to train and to serve.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/01-attention-as-routing/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Frontier AI research foundations</a>
+    <nav aria-label="On this page">
+      <a href="#parts">The 11 parts</a>
+      <a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training">Source on GitHub</a>
+    </nav>
+  </div>
+  <header class="wrap hero">
+    <div>
+      <p class="kicker">An illustrated guide series · Track 1</p>
+      <h1><span>Track 1</span><span>Modern LLM</span><span>training</span></h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+      <p class="lede">The architecture choices that decide what a language model costs to train and to serve.</p>
+      <p class="bio">Eleven short guides on attention, the KV cache, prefill and decode, long context, RoPE, tokenization, data, GQA and mixture of experts, ending with a full 120M-parameter design. Every idea is a picture first, with the arithmetic under it.</p>
+      <div class="actions">
+        <a class="btn btn--solid" href="01-attention-as-routing/">Start with Part 1</a>
+        <a class="btn" href="https://github.com/mortezakiadi/Research">See the repo</a>
+      </div>
+    </div>
+    <svg class="sketch" viewBox="0 0 480 370" role="img" aria-labelledby="sk-title sk-desc">
+<title id="sk-title">Track 1: Modern LLM Training as steps</title><desc id="sk-desc">Five sticky notes climb like stairs: attention, context, tokens and data, architecture, and a capstone. A red arrow says: training choices set serving costs.</desc>
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+<rect class="pop f-yellow" style="--d:0.30s" x="16" y="296" width="196" height="60" transform="rotate(-2 114 326)"/>
+<path class="draw" pathLength="1" style="--d:0.00s" d="M10 292 L214 290 L216 358 L11 360 Z"/>
+<text class="n pop" style="--d:0.35s" x="26" y="333">1</text>
+<text class="t pop" style="--d:0.35s" x="52" y="320">Attention</text>
+<text class="s pop" style="--d:0.35s" x="52" y="342">routing, KV cache</text>
+<rect class="pop f-blue" style="--d:0.50s" x="72" y="224" width="196" height="60" transform="rotate(1.5 170 254)"/>
+<path class="draw" pathLength="1" style="--d:0.15s" d="M66 220 L270 218 L272 286 L67 288 Z"/>
+<text class="n pop" style="--d:0.55s" x="82" y="261">2</text>
+<text class="t pop" style="--d:0.55s" x="108" y="248">Context</text>
+<text class="s pop" style="--d:0.55s" x="108" y="270">long inputs, RoPE</text>
+<rect class="pop f-green" style="--d:0.70s" x="128" y="152" width="196" height="60" transform="rotate(-1.5 226 182)"/>
+<path class="draw" pathLength="1" style="--d:0.30s" d="M122 148 L326 146 L328 214 L123 216 Z"/>
+<text class="n pop" style="--d:0.75s" x="138" y="189">3</text>
+<text class="t pop" style="--d:0.75s" x="164" y="176">Tokens</text>
+<text class="s pop" style="--d:0.75s" x="164" y="198">BPE, data</text>
+<rect class="pop f-pink" style="--d:0.90s" x="184" y="80" width="196" height="60" transform="rotate(2 282 110)"/>
+<path class="draw" pathLength="1" style="--d:0.45s" d="M178 76 L382 74 L384 142 L179 144 Z"/>
+<text class="n pop" style="--d:0.95s" x="194" y="117">4</text>
+<text class="t pop" style="--d:0.95s" x="220" y="104">Architecture</text>
+<text class="s pop" style="--d:0.95s" x="220" y="126">GQA, MoE</text>
+<rect class="pop f-orange" style="--d:1.10s" x="240" y="8" width="196" height="60" transform="rotate(-1 338 38)"/>
+<path class="draw" pathLength="1" style="--d:0.60s" d="M234 4 L438 2 L440 70 L235 72 Z"/>
+<text class="n pop" style="--d:1.15s" x="250" y="45">5</text>
+<text class="t pop" style="--d:1.15s" x="276" y="32">Capstone</text>
+<text class="s pop" style="--d:1.15s" x="276" y="54">design a 120M LLM</text>
+<path class="draw red" pathLength="1" style="--d:1.3s" d="M300 300 C 380 290, 440 220, 452 96"/>
+<path class="draw red" pathLength="1" style="--d:1.6s" d="M438 110 L452 92 L466 110"/>
+<text class="note-text pop" style="--d:1.7s" x="246" y="330">training choices</text>
+<text class="note-text pop" style="--d:1.7s" x="246" y="354">set serving costs</text>
+</svg>
+  </header>
+  <section class="wrap wall" id="parts" aria-labelledby="parts-title">
+    <div class="wall-head">
+      <h2 id="parts-title">The 11 parts</h2>
+      <p>Read them in order, or open the one you need.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-2deg" href="01-attention-as-routing/">
+          <span class="note-num">Part 1</span>
+          <span class="note-title">Attention as routing</span>
+          <span class="note-body">Q, K and V as routing, the softmax budget, the quadratic trap, and why decoding is bandwidth-bound.</span>
+          <span class="note-tags">10 diagrams</span>
+          <span class="note-cta">Read Part 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="02-the-kv-cache-trap/">
+          <span class="note-num">Part 2</span>
+          <span class="note-title">The KV cache trap</span>
+          <span class="note-body">The KV cache formula, a 7B worked example, how many users fit, long-context memory, and how to manage it.</span>
+          <span class="note-tags">8 diagrams</span>
+          <span class="note-cta">Read Part 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="03-prefill-vs-decode/">
+          <span class="note-num">Part 3</span>
+          <span class="note-title">Prefill vs decode</span>
+          <span class="note-body">Why decode is bandwidth-bound, time to first token vs tokens per second, chunked prefill and batching.</span>
+          <span class="note-tags">8 diagrams</span>
+          <span class="note-cta">Read Part 3</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="04-long-context-pathologies/">
+          <span class="note-num">Part 4</span>
+          <span class="note-title">Long context</span>
+          <span class="note-body">Lost in the middle, the n² memory wall, sliding windows, stretching position, and needle tests.</span>
+          <span class="note-tags">8 diagrams</span>
+          <span class="note-cta">Read Part 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="05-rotary-position-embeddings/">
+          <span class="note-num">Part 5</span>
+          <span class="note-title">RoPE</span>
+          <span class="note-body">Rotations, why only distance matters, the frequency spectrum, and PI, NTK and YaRN.</span>
+          <span class="note-tags">8 diagrams</span>
+          <span class="note-cta">Read Part 5</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:1deg" href="06-tokenization-tradeoffs/">
+          <span class="note-num">Part 6</span>
+          <span class="note-title">Tokenization</span>
+          <span class="note-body">Characters vs subwords, embedding memory, the multilingual tax, byte fallback, and choosing a vocab size.</span>
+          <span class="note-tags">7 diagrams</span>
+          <span class="note-cta">Read Part 6</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-2deg" href="07-bpe-vocab-sizing/">
+          <span class="note-num">Part 7</span>
+          <span class="note-title">BPE vocab sizing</span>
+          <span class="note-body">The BPE loop on a real example, compression vs vocab size, domain mismatch, and language costs.</span>
+          <span class="note-tags">8 diagrams</span>
+          <span class="note-cta">Read Part 7</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1.5deg" href="08-data-mixtures-and-contamination/">
+          <span class="note-num">Part 8</span>
+          <span class="note-title">Data and contamination</span>
+          <span class="note-body">Mixtures, the cleaning funnel, MinHash dedup, contamination checks, and the data wall.</span>
+          <span class="note-tags">9 diagrams</span>
+          <span class="note-cta">Read Part 8</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-1deg" href="09-grouped-query-attention/">
+          <span class="note-num">Part 9</span>
+          <span class="note-title">GQA</span>
+          <span class="note-body">MHA vs GQA vs MQA, Llama 2 70B&#x27;s 8× saving, tensor parallelism fit, and failure modes.</span>
+          <span class="note-tags">7 diagrams</span>
+          <span class="note-cta">Read Part 9</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:2deg" href="10-mixture-of-experts/">
+          <span class="note-num">Part 10</span>
+          <span class="note-title">Mixture of experts</span>
+          <span class="note-body">The MoE layer, Mixtral&#x27;s 46.7B vs 12.9B, routing, collapse and balancing, capacity, and all-to-all.</span>
+          <span class="note-tags">8 diagrams</span>
+          <span class="note-cta">Read Part 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1.5deg" href="11-capstone-design-a-120m-llm/">
+          <span class="note-num">Part 11</span>
+          <span class="note-title">Capstone: 120M LLM</span>
+          <span class="note-body">Parameter counting, vocab share, KV cache, the 6ND time estimate, a NaN diagnosis, and trade-offs.</span>
+          <span class="note-tags">11 diagrams</span>
+          <span class="note-cta">Read Part 11</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="../track-0-foundations/">
+          <span class="note-num">Other track</span>
+          <span class="note-title">Track 0: Foundations</span>
+          <span class="note-body">Memory, number formats, optimizers, backprop, initialization, scaling laws, bandwidth and a debugging flowchart.</span>
+          <span class="note-tags">9 parts, original diagrams</span>
+          <span class="note-cta">Visit the track</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <footer class="wrap foot" id="about">
+    <div>
+      <h2>About the series</h2>
+      <p>I'm Morteza Kiadi. I build and explain the infrastructure behind AI, and I learn by drawing. These guides are my own notes, in my own words and pictures, from working through how frontier labs train and serve large models.</p>
+    </div>
+    <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+      <span class="note-title">More of my work</span>
+      <span class="note-body">Projects, Kubernetes deep dives and platform designs.</span>
+      <span class="note-cta">Visit my page</span>
+    </a>
+  </footer>
+  <p class="wrap fine">Morteza Kiadi, 2026. The source for this site lives in the <a href="https://github.com/mortezakiadi/Research">Research repo</a>.</p>
+</main>
+</body>
+</html>

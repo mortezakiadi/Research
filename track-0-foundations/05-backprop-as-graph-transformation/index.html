@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backprop as Graph Transformation | Track 0: Foundations</title>
+<meta name="description" content="Backprop is a walk through a graph in reverse. Seeing the graph explains the bugs that silently stop learning. Part 5 of 9 in Track 0: Foundations, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Backprop as Graph Transformation">
+<meta property="og:description" content="Backprop is a walk through a graph in reverse. Seeing the graph explains the bugs that silently stop learning.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-0-foundations/05-backprop-as-graph-transformation/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 0: Foundations</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-0-foundations/05-backprop-as-graph-transformation">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 0: Foundations · Part 5 of 9</p>
+    <h1>Backprop as Graph Transformation</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Backprop is a walk through a graph in reverse. Seeing the graph explains the bugs that silently stop learning.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-memory-wall/">1. the memory wall</a></li><li><a href="../02-gradient-flow-under-pressure/">2. gradient flow</a></li><li><a href="../03-sgd-and-momentum/">3. SGD and momentum</a></li><li><a href="../04-adam-warmup-and-scheduling/">4. Adam and schedules</a></li><li><span aria-current="page">5. backprop as a graph</span></li><li><a href="../06-initialization-and-residual-connections/">6. init and residuals</a></li><li><a href="../07-scaling-laws-and-mu-transfer/">7. scaling laws</a></li><li><a href="../08-bandwidth-and-profiling/">8. bandwidth and profiling</a></li><li><a href="../09-the-debugging-flowchart/">9. debugging flowchart</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Every tensor remembers how it was made and where it came from. Backward walks that graph in reverse and adds (+=) a gradient into every weight it reaches. Missing gradients and stale gradients are both just questions about the graph.</p></div></section>
+<section class="wrap chapter" id="the-graph" aria-labelledby="the-graph-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="the-graph-h">The graph</h2></div>
+  <figure class="fig"><div class="card"><img src="images/forward-builds-graph.png" alt="The forward pass builds a graph" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>When you run a forward pass, the framework quietly records a graph. Each tensor remembers which operation made it and which tensors went in.</p><p>This small network multiplies the input x by W1, applies ReLU, multiplies by W2 and sums to a loss. Every box is a node in a directed graph with no loops. W1 and W2 are marked as needing gradients.</p><p>That record is what makes backward possible. It also costs memory, because the graph keeps the tensors each operation will need later.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/backward-reverse.png" alt="Backward walks the graph in reverse" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Backprop is a walk through that graph in reverse. It starts at the loss and pushes a gradient back along every edge.</p><p>The walk starts with the gradient of the loss with respect to itself, which is 1. Each node knows its own local rule: how to turn the gradient of its output into gradients for its inputs. The matmul, ReLU and matmul rules are applied in reverse order until the gradients reach W2 and W1.</p><p>So you can predict which tensors get gradients just by looking at the graph: every tensor on a path from the loss back to a weight that needs one. Here that&#x27;s the loss, both matmul outputs, the ReLU output, W2 and W1.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="gradients-add-up" aria-labelledby="gradients-add-up-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="gradients-add-up-h">Gradients add up</h2></div>
+  <figure class="fig"><div class="card"><img src="images/gradients-add-up.png" alt="Gradients add up" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Calling backward adds to .grad. It never overwrites it.</p><p>If the true gradient for one batch is [0.5, −0.3] and for the next is [0.1, 0.2], and you never clear in between, .grad holds [0.6, −0.1]. The update mixes two batches. After many steps the stored gradients keep piling up, so the real step keeps growing and training oscillates or diverges.</p><p>Adding is a deliberate feature. It&#x27;s how gradient accumulation lets you simulate a big batch with several small ones. It just becomes a bug when you forget to clear.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/training-loop-order.png" alt="The training loop in the right order" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>The safe order is: clear the gradients, run forward, run backward, take the step. Then repeat.</p><p>Clearing first means .grad only ever holds this step&#x27;s gradient. Forward builds a fresh graph. Backward fills .grad. The optimizer step reads .grad and updates the weights.</p><p>If you are accumulating on purpose, clear once every N small batches instead of every batch.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="cutting-the-graph" aria-labelledby="cutting-the-graph-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="cutting-the-graph-h">Cutting the graph</h2></div>
+  <figure class="fig"><div class="card"><img src="images/detach-cuts.png" alt="Detach cuts the graph" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Detaching gives you a tensor with the same values but no link back into the graph. Gradients stop at the cut.</p><p>Here h = h.detach() is placed right after the ReLU. Backward still reaches W2, because W2 comes after the cut. But nothing flows back past the cut, so W1 gets no gradient and stops learning.</p><p>There is no error. The loss still goes down a little, because W2 still learns. That&#x27;s what makes an accidental detach hard to spot.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/when-to-detach.png" alt="When to detach on purpose" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>Sometimes you want a value but not its gradient. Then cutting is exactly right.</p><p>In the REINFORCE method, a reward baseline lowers the noise of the policy gradient, but it shouldn&#x27;t itself be trained by that gradient. In reinforcement learning, target networks give fixed targets while the main network learns. And numbers you compute only for logging should never change training.</p><p>In all three cases you detach to say clearly: use this value, but don&#x27;t learn through it.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="debugging" aria-labelledby="debugging-h">
+  <div class="chapter-head"><span class="chapter-num">04</span><h2 id="debugging-h">Debugging</h2></div>
+  <figure class="fig"><div class="card"><img src="images/not-learning-checklist.png" alt="A weight that isn&#x27;t learning" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>When a weight isn&#x27;t changing, four quick checks find the cause almost every time.</p><p><strong>First</strong>, check that it requires a gradient. A plain tensor defaults to not requiring one unless you wrap it as a parameter. <strong>Second</strong>, run one forward and backward and check that its .grad isn&#x27;t empty. If it&#x27;s empty, the graph never reached it. <strong>Third</strong>, look upstream for .detach() or .data. Using .data skips autograd without any warning. <strong>Fourth</strong>, make sure gradients are cleared every step.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/gradient-check.png" alt="Check gradients with a nudge" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>To check a backward pass you wrote yourself, compare it with a finite difference. Nudge a weight up and down and measure how the loss changes.</p><p>The central difference is (f(w + ε) − f(w − ε)) ÷ 2ε. With ε around 1e-4, in 64-bit floats, it should match autograd to several digits. If one weight disagrees, walk the graph to find the first operation where the two answers part ways.</p><p>It&#x27;s slow, because you run two forward passes per weight, so use a tiny model. It&#x27;s the quickest way to trust a custom layer.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/gradient-checkpointing.png" alt="Gradient checkpointing" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The graph keeps activations alive for backward. Checkpointing keeps only some of them and recomputes the rest when they&#x27;re needed.</p><p>In the picture, every other layer&#x27;s output is kept and the rest are dropped. During backward, each dropped activation is rebuilt by rerunning its layer forward from the kept one before it.</p><p>Typical numbers are about 30-40% less activation memory for about 20-30% more compute. That trade is used in almost every large training run, because memory is usually the harder limit. Checkpointing every other layer of a 32-layer model drops half the stored activations and adds roughly one extra forward pass over those layers.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>The forward pass records a graph. Backward walks it in reverse from the loss.</li><li>A tensor gets a gradient only if it lies on a path from the loss back to a weight that needs one.</li><li>Backward adds to .grad. Clear it every step, or on purpose every N steps.</li><li>Detach and .data cut the graph silently. Weights before the cut stop learning.</li><li>Checkpointing trades about a quarter more compute for about a third less activation memory.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../04-adam-warmup-and-scheduling/"><span class="note-num">&larr; Part 4</span><span class="note-title">Adam and schedules</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../06-initialization-and-residual-connections/"><span class="note-num">Part 6 &rarr;</span><span class="note-title">init and residuals</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

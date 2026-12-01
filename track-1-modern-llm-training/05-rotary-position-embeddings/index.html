@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotary Position Embeddings | Track 1: Modern LLM Training</title>
+<meta name="description" content="How rotating vectors encodes relative position, why it breaks past the training length, and how to stretch it. Part 5 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Rotary Position Embeddings">
+<meta property="og:description" content="How rotating vectors encodes relative position, why it breaks past the training length, and how to stretch it.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/05-rotary-position-embeddings/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/05-rotary-position-embeddings">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 5 of 11</p>
+    <h1>Rotary Position Embeddings</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How rotating vectors encodes relative position, why it breaks past the training length, and how to stretch it.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-attention-as-routing/">1. attention as routing</a></li><li><a href="../02-the-kv-cache-trap/">2. the KV cache trap</a></li><li><a href="../03-prefill-vs-decode/">3. prefill vs decode</a></li><li><a href="../04-long-context-pathologies/">4. long context</a></li><li><span aria-current="page">5. RoPE</span></li><li><a href="../06-tokenization-tradeoffs/">6. tokenization</a></li><li><a href="../07-bpe-vocab-sizing/">7. BPE vocab sizing</a></li><li><a href="../08-data-mixtures-and-contamination/">8. data and contamination</a></li><li><a href="../09-grouped-query-attention/">9. GQA</a></li><li><a href="../10-mixture-of-experts/">10. mixture of experts</a></li><li><a href="../11-capstone-design-a-120m-llm/">11. capstone: 120M LLM</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>RoPE rotates query and key pairs by angles that grow with position, so attention scores depend only on distance. Slow-turning pairs barely move during training, so past the training length they produce angles the model has never seen. Interpolation, NTK scaling and YaRN pull them back into familiar range.</p></div></section>
+<section class="wrap chapter" id="how-rope-works" aria-labelledby="how-rope-works-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="how-rope-works-h">How RoPE works</h2></div>
+  <figure class="fig"><div class="card"><img src="images/rope-rotates.png" alt="RoPE rotates pairs of numbers" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Rotary position embedding, or RoPE, encodes position by turning vectors. It splits each query and key into pairs of numbers and rotates each pair by an angle that grows with position.</p><p>Think of each pair as a point on a circle. At position 0 it&#x27;s turned a little, at position 1 a bit more, at position 2 more again. The turn is a 2 × 2 rotation by m × θ, where m is the position and θ is that pair&#x27;s speed.</p><p>RoPE is applied to queries and keys right before the dot product. It adds no parameters, and the cos and sin values can be computed ahead of time.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/only-distance-matters.png" alt="Only the distance matters" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Because both vectors are rotated, their score depends only on how far apart they are.</p><p>Rotating a query by 5θ and a key by 2θ leaves an angle difference of 3θ. Rotating them by 105θ and 102θ leaves the same 3θ. The dot product picks up a factor of cos((m − n) × θ), which depends only on the distance m − n.</p><p>That&#x27;s a mathematical guarantee, not something the model has to learn.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/absolute-vs-relative.png" alt="Absolute vs relative position" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Older transformers added a position vector to each token. That makes the model learn every pair of positions separately.</p><p>With absolute position, &quot;attend 3 tokens back&quot; at position 5, at position 50 and at position 5,000 are three different patterns. With RoPE they&#x27;re the same pattern, learned once.</p><p>That&#x27;s why RoPE generalizes well within the training length, and why most modern language models use it.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="why-it-breaks-at-length" aria-labelledby="why-it-breaks-at-length-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="why-it-breaks-at-length-h">Why it breaks at length</h2></div>
+  <figure class="fig"><div class="card"><img src="images/frequency-spectrum.png" alt="A spectrum of speeds" width="2400" height="1160" loading="lazy" decoding="async"></div><figcaption><p>Each pair turns at its own speed. Together they run from very fast to very slow.</p><p>The speed of pair i is θᵢ = 10000^(−2i/d). With d = 128, pair 0 turns about 1 radian per position, pair 32 about 0.01, and pair 63 about 0.00012.</p><p>Fast pairs change a lot from one token to the next, so they tell neighbours apart. Slow pairs barely move, so they carry long-range position. It&#x27;s the slow ones that cause trouble at long lengths.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/what-training-showed.png" alt="What training showed the model" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>During training, the slowest pairs barely turn at all. The model never learns what their larger angles mean.</p><p>Trained on 4,096 positions, the fastest pair makes about 652 full turns, so it sees every angle many times. The slowest pair only reaches 0.47 radians, less than a tenth of one turn.</p><p>At position 32,768, that slow pair reaches 3.8 radians, eight times beyond anything it saw. The model has to guess what that means. The usual signs are rambling or repetition in the middle of long prompts, and instructions being ignored.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="extending-context" aria-labelledby="extending-context-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="extending-context-h">Extending context</h2></div>
+  <figure class="fig"><div class="card"><img src="images/position-interpolation.png" alt="Position interpolation" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Position interpolation keeps every angle familiar by squeezing the new positions back into the trained range.</p><p>To go from 4K to 32K, multiply every position by 4,096 ÷ 32,768 = 0.125. Position 32,768 now looks like 4,096, and every angle stays inside what training covered.</p><p>The cost is resolution. Neighbouring tokens are now 8× closer in angle, so the model finds it harder to tell them apart. A short fine-tune at the new length usually recovers most of the quality.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/three-methods.png" alt="Three ways to extend RoPE" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Position interpolation is the cheapest. Two refinements keep more local detail.</p><p><strong>NTK-aware scaling</strong> stretches the frequency base instead of the positions, so fast pairs stay sharp and slow pairs stretch. <strong>YaRN</strong> goes further: it treats each frequency range differently and adds attention scaling. It keeps the most detail but usually needs fine-tuning.</p><p>Training at the target length is still the most reliable option, if you can afford it. And don&#x27;t just raise the base by hand. Without the full method, rotations get too slow and nearby positions blur.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/long-prompt-checklist.png" alt="When long prompts go wrong" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>A short checklist for poor output on long inputs.</p><p><strong>1.</strong> Is the input longer than the training length? If so, you need PI, NTK-aware scaling or YaRN. <strong>2.</strong> Is the right base in use? Using an extended base without the matching training breaks things. <strong>3.</strong> Were the cos and sin tables built long enough? Tables built for 4K won&#x27;t cover 32K. <strong>4.</strong> Is the start and end fine but the middle poor? That&#x27;s the classic extrapolation failure.</p><p>If a model is coherent for 4K tokens and then turns repetitive in the middle of an 8K prompt, the likely cause is RoPE extrapolation. Apply PI or NTK-aware scaling and fine-tune briefly.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>RoPE rotates each pair of query and key dimensions by position × speed.</li><li>The attention score depends only on the distance between tokens.</li><li>Speeds range from about 1 radian per position to about 0.0001.</li><li>Slow pairs barely turn in training, so long inputs give them unseen angles.</li><li>Position interpolation squeezes positions. NTK and YaRN keep more local detail.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../04-long-context-pathologies/"><span class="note-num">&larr; Part 4</span><span class="note-title">long context</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../06-tokenization-tradeoffs/"><span class="note-num">Part 6 &rarr;</span><span class="note-title">tokenization</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

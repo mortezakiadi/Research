@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradient Flow Under Pressure | Track 0: Foundations</title>
+<meta name="description" content="Why small gradients vanish in 16-bit numbers, and how loss scaling and BF16 keep them alive. Part 2 of 9 in Track 0: Foundations, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Gradient Flow Under Pressure">
+<meta property="og:description" content="Why small gradients vanish in 16-bit numbers, and how loss scaling and BF16 keep them alive.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-0-foundations/02-gradient-flow-under-pressure/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 0: Foundations</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-0-foundations/02-gradient-flow-under-pressure">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 0: Foundations · Part 2 of 9</p>
+    <h1>Gradient Flow Under Pressure</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why small gradients vanish in 16-bit numbers, and how loss scaling and BF16 keep them alive.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-memory-wall/">1. the memory wall</a></li><li><span aria-current="page">2. gradient flow</span></li><li><a href="../03-sgd-and-momentum/">3. SGD and momentum</a></li><li><a href="../04-adam-warmup-and-scheduling/">4. Adam and schedules</a></li><li><a href="../05-backprop-as-graph-transformation/">5. backprop as a graph</a></li><li><a href="../06-initialization-and-residual-connections/">6. init and residuals</a></li><li><a href="../07-scaling-laws-and-mu-transfer/">7. scaling laws</a></li><li><a href="../08-bandwidth-and-profiling/">8. bandwidth and profiling</a></li><li><a href="../09-the-debugging-flowchart/">9. debugging flowchart</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>In FP16, a gradient that gets too small doesn&#x27;t shrink. It becomes exactly zero, and the layer silently stops learning. Either scale the gradients up before they get that small, or use BF16, which has FP32&#x27;s range.</p></div></section>
+<section class="wrap chapter" id="how-numbers-are-stored" aria-labelledby="how-numbers-are-stored-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="how-numbers-are-stored-h">How numbers are stored</h2></div>
+  <figure class="fig"><div class="card"><img src="images/three-formats.png" alt="FP32, FP16 and BF16 bit layouts" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Every floating-point number has a sign bit, some exponent bits and some mantissa bits. The three formats split their bits differently.</p><p>FP32 uses 32 bits: 8 for the exponent and 23 for the mantissa, which gives about 7 significant digits. FP16 uses 16 bits: 5 exponent and 10 mantissa, about 3 digits. BF16 also uses 16 bits, but it keeps FP32&#x27;s 8 exponent bits and drops the mantissa to 7, about 2 digits.</p><p>So FP16 and BF16 are the same size but make opposite trade-offs. FP16 keeps a bit more precision. BF16 keeps the full range.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/range-beats-precision.png" alt="Range matters more than precision" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>For gradients, the range matters more than the precision. A small rounding error is harmless. Being rounded to zero is not.</p><p>On the left, a gradient of 1.23456e-6 loses a few digits and becomes 1.23e-6. The weight still moves almost exactly the right amount. On the right, a gradient of 3e-8 is below what FP16 can hold, so it is stored as 0.0. The weight doesn&#x27;t move at all.</p><p>There is no error message and no warning. The layer just stops learning.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/where-numbers-vanish.png" alt="Where small numbers disappear" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>FP16&#x27;s smallest positive number is about 6e-8. BF16 and FP32 go all the way down to about 1.2e-38.</p><p>The green band shows the range BF16 and FP32 share, from about 1.2e-38 up to 3.4e38. The orange band shows FP16, from about 6e-8 (counting the special tiny &#x27;subnormal&#x27; values) up to 65,504.</p><p>Everything left of the red line becomes exactly zero in FP16. In BF16 a gradient would have to be thirty orders of magnitude smaller before it disappeared, which almost never happens in training.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="how-gradients-vanish" aria-labelledby="how-gradients-vanish-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="how-gradients-vanish-h">How gradients vanish</h2></div>
+  <figure class="fig"><div class="card"><img src="images/gradients-shrink.png" alt="Gradients shrink layer by layer" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>During backprop, each layer scales the gradient by some factor. If that factor is a bit below 1, the gradient shrinks exponentially with depth.</p><p>The chart shows a^k for three factors. With a = 0.8, the gradient 50 layers back is 0.8^50 ≈ 1.4e-5. That&#x27;s small, but well above the FP16 floor. With a = 0.7 it&#x27;s 0.7^50 ≈ 1.8e-8, below the floor.</p><p>Solving 0.7^k = 6e-8 gives k ≈ 46.6, so from layer 47 onward every gradient is zero in FP16. Those weights are frozen. The same math says a 96-layer model with a = 0.82 loses its gradients from about layer 84.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/loss-scaling.png" alt="Loss scaling" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The fix for FP16 is simple. Multiply the loss by a big number before the backward pass, then divide the gradients by the same number afterwards.</p><p>A true gradient of 1e-8 would be lost in FP16. Multiply by 65,536 first and it becomes about 6.6e-4, comfortably inside FP16&#x27;s range. Once the backward pass is done, convert to FP32 and divide by 65,536 to get back to 1e-8.</p><p>Because the loss is scaled, the chain rule scales every gradient by the same amount. With a scale of 65,536, values as small as about 1e-12 survive (6e-8 ÷ 65,536 ≈ 9e-13). With 32,768, the smallest safe gradient is about 1.8e-12.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/dynamic-scaler.png" alt="A dynamic loss scaler" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>A fixed scale is fragile. Too small and gradients still vanish. Too big and they overflow. A dynamic scaler adjusts itself as training goes.</p><p>This trace starts at 65,536. Overflows at steps 3 and 7 halve it to 32,768 and then 16,384, and those two updates are skipped. After 5 clean steps in a row it doubles, back to 32,768 at step 12 and 65,536 at step 17.</p><p>Real scalers use a much longer clean streak, often 2,000 steps. PyTorch&#x27;s GradScaler follows this same pattern.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="choosing-and-checking" aria-labelledby="choosing-and-checking-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="choosing-and-checking-h">Choosing and checking</h2></div>
+  <figure class="fig"><div class="card"><img src="images/fp16-or-bf16.png" alt="FP16 or BF16" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>If your hardware supports BF16, use it. You get FP32&#x27;s range at 16-bit speed, and you don&#x27;t need loss scaling.</p><p>BF16 has about 2 to 3 significant digits, which is enough for most training. Keep sums and the master copy of the weights in FP32, so tiny updates don&#x27;t get rounded away.</p><p>Use FP16 with dynamic loss scaling only when the hardware lacks BF16, like a V100, or when a specific kernel requires FP16. For a 30-layer model on V100s, that&#x27;s the right pick. Plain FP16 risks silent underflow, and FP32 is much slower.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/three-symptoms.png" alt="Three numerical symptoms" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Precision problems show up as three different symptoms. Each one points to a different first check.</p><p><strong>Loss stalls and early layers show exactly 0.0 gradients:</strong> underflow. Print the gradient norm of every layer. Zeros in the early layers confirm it. Turn on loss scaling or switch to BF16.</p><p><strong>Loss jumps to NaN or inf now and then:</strong> overflow, because something passed 65,504. Look at the scaler&#x27;s overflow count. Start with a smaller scale or switch to BF16.</p><p><strong>Training works but ends a little worse than FP32:</strong> rounding errors are adding up. Keep an FP32 master copy of the weights. Watch per-layer gradient norms as well as overflow counts. A steady overall loss can hide one layer that has stopped getting gradients.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Exponent bits set the range. Mantissa bits set the precision. For gradients, range matters more.</li><li>FP16 can&#x27;t store anything smaller than about 6e-8. Smaller gradients become exactly zero.</li><li>If each layer scales the gradient by a, layer k gets about aᵏ. Deep networks reach the floor.</li><li>Loss scaling multiplies before backward and divides after. A dynamic scaler halves on overflow and grows back.</li><li>On A100, H100 or TPU, use BF16 by default. It needs no loss scaling.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../01-the-memory-wall/"><span class="note-num">&larr; Part 1</span><span class="note-title">the memory wall</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../03-sgd-and-momentum/"><span class="note-num">Part 3 &rarr;</span><span class="note-title">SGD and momentum</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

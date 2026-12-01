@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mixture of Experts | Track 1: Modern LLM Training</title>
+<meta name="description" content="How routing each token to a few experts grows model capacity without growing compute per token. Part 10 of 11 in Track 1: Modern LLM Training, an illustrated series on how frontier AI models are trained.">
+<meta property="og:title" content="Mixture of Experts">
+<meta property="og:description" content="How routing each token to a few experts grows model capacity without growing compute per token.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-1-modern-llm-training/10-mixture-of-experts/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 1: Modern LLM Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-1-modern-llm-training/10-mixture-of-experts">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 1: Modern LLM Training · Part 10 of 11</p>
+    <h1>Mixture of Experts</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How routing each token to a few experts grows model capacity without growing compute per token.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-attention-as-routing/">1. attention as routing</a></li><li><a href="../02-the-kv-cache-trap/">2. the KV cache trap</a></li><li><a href="../03-prefill-vs-decode/">3. prefill vs decode</a></li><li><a href="../04-long-context-pathologies/">4. long context</a></li><li><a href="../05-rotary-position-embeddings/">5. RoPE</a></li><li><a href="../06-tokenization-tradeoffs/">6. tokenization</a></li><li><a href="../07-bpe-vocab-sizing/">7. BPE vocab sizing</a></li><li><a href="../08-data-mixtures-and-contamination/">8. data and contamination</a></li><li><a href="../09-grouped-query-attention/">9. GQA</a></li><li><span aria-current="page">10. mixture of experts</span></li><li><a href="../11-capstone-design-a-120m-llm/">11. capstone: 120M LLM</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A mixture-of-experts layer replaces one feed-forward block with many experts and a router that picks a few per token. You store all the experts but only run the chosen ones. The hard parts are keeping the load balanced and paying for the communication.</p></div></section>
+<section class="wrap chapter" id="how-moe-works" aria-labelledby="how-moe-works-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="how-moe-works-h">How MoE works</h2></div>
+  <figure class="fig"><div class="card"><img src="images/moe-layer.png" alt="A mixture-of-experts layer" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>In a dense model, every token uses every weight. A mixture-of-experts (MoE) layer swaps the single feed-forward block for several expert blocks and a small router.</p><p>The router is one linear layer that gives each expert a score for this token. The top 2 experts run, and their outputs are combined using the router&#x27;s softmax weights. The other 6 do nothing for this token.</p><p>With 8 experts and top-2 routing, you store 8× the feed-forward weights but only run 2× the feed-forward compute per token.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/mixtral-accounting.png" alt="Mixtral 8x7B: stored vs used" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>Always look at two numbers for an MoE model: total parameters, which you must store, and active parameters, which you pay for per token.</p><p>Mistral AI reports that Mixtral 8x7B has 46.7B parameters in total but uses only 12.9B per token. That&#x27;s about 28% of the weights working on any one token.</p><p>So it costs about the same per token as a 13B dense model, while having much more capacity to store knowledge. But all 46.7B parameters still have to sit in GPU memory.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/three-routes.png" alt="Three ways to route" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The routing choice decides who picks, and how balanced the load is.</p><p>With <strong>top-k</strong> routing, each token picks its best k experts, usually 2. It&#x27;s simple but needs a balancing loss. <strong>Switch</strong> routing is top-1: simpler, but more fragile. With <strong>expert choice</strong>, each expert picks the tokens it wants, so the load is perfectly balanced, but each expert ends up with a different number of tokens, which is hard to batch efficiently on GPUs.</p><p>That&#x27;s why most production systems, Mixtral included, use top-k token choice.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="keeping-experts-busy" aria-labelledby="keeping-experts-busy-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="keeping-experts-busy-h">Keeping experts busy</h2></div>
+  <figure class="fig"><div class="card"><img src="images/expert-collapse.png" alt="Expert collapse" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>Left alone, routing tends to collapse onto a few experts.</p><p>If one expert happens to be slightly better early on, the router sends it more tokens. It gets more updates and improves faster, so the router sends it even more. The other experts get few tokens and little gradient, and they stay weak.</p><p>The sign in monitoring is one or two experts handling over 80% of tokens while training loss stalls.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/balancing-loss.png" alt="The balancing loss" width="2400" height="1040" loading="lazy" decoding="async"></div><figcaption><p>The standard fix adds a small extra loss that rewards even routing.</p><p>The loss is N times the sum over experts of fᵢ × pᵢ, where fᵢ is the share of tokens sent to expert i and pᵢ is the router&#x27;s average probability for it. If routing is perfectly even, it equals exactly 1.0. Any imbalance pushes it higher, so the gradient nudges the router toward balance.</p><p>Its weight is usually small, around 0.01. If utilization looks like 45%, 30%, 8%, 5%, 4%, 3%, 3% and 2%, the spread is far too wide. Raise the weight toward 0.05.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/capacity-and-drops.png" alt="Capacity and dropped tokens" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Each expert has a capacity: the most tokens it will take per batch. Tokens beyond that are dropped.</p><p>Capacity = tokens × k ÷ experts × capacity factor. With 1,024 tokens, top-2 and 8 experts at factor 1.0, that&#x27;s 256. If one expert attracts 40% of the 2,048 routing choices, it&#x27;s asked to take 819 and drops 563.</p><p>A dropped token skips the expert and only passes through the residual connection, so it loses that layer&#x27;s contribution and its gradient. A factor of 1.25 is a common start. If more than 5-10% of tokens are dropped, raise it or strengthen the balancing loss.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="systems-cost" aria-labelledby="systems-cost-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="systems-cost-h">Systems cost</h2></div>
+  <figure class="fig"><div class="card"><img src="images/all-to-all.png" alt="All-to-all communication" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>When experts live on different GPUs, every token has to travel to its expert&#x27;s GPU and back. That&#x27;s an all-to-all exchange.</p><p>Unlike the all-reduce used to sum gradients, the traffic pattern changes every batch, because it depends on the routing. Over NVLink inside one node it&#x27;s fast. Across nodes over InfiniBand or Ethernet it can take a large share of the step.</p><p>If all-to-all takes more than about 30% of step time, keep experts inside one node, use larger batches so each message carries more tokens, or both.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/when-moe.png" alt="When MoE pays off" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>MoE trades simplicity for capacity per FLOP. It&#x27;s worth it only in some settings.</p><p>MoE makes sense for very large target capacity, multi-GPU machines with fast links, workloads that span many domains or languages, and a team that can debug routing and communication. A dense model is the better choice for smaller sizes, single GPUs or slow networks, narrow tasks, and strict latency targets.</p><p>Experts do specialize a little, for example math tokens clustering in one or two experts, but most experts stay generalists. The model doesn&#x27;t need clean specialization to benefit.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>An MoE layer has many expert feed-forward blocks and a router that picks the top k per token.</li><li>Total parameters cost memory. Active parameters cost compute. Mixtral: 46.7B vs 12.9B.</li><li>Without a balancing loss, routing collapses onto a few experts.</li><li>Capacity = tokens × k ÷ experts × factor. Overflowing tokens are dropped.</li><li>All-to-all communication is the systems price. Keep experts on fast links.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../09-grouped-query-attention/"><span class="note-num">&larr; Part 9</span><span class="note-title">GQA</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../11-capstone-design-a-120m-llm/"><span class="note-num">Part 11 &rarr;</span><span class="note-title">capstone: 120M LLM</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>
