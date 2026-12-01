@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track 5: Inference at Scale | My AI research</title>
+<meta name="description" content="Short guides, full of pictures, on serving large language models: why inference is memory-bound, the metrics that matter, PagedAttention and continuous batching, scheduling and vLLM&#x27;s design, speculative decoding, prefix caching, quantization and KV compression, tensor and pipeline parallelism for serving, load balancing, cost, monitoring and deployment. Each part explains one idea in simple words.">
+<meta property="og:title" content="Track 5: Inference at Scale">
+<meta property="og:description" content="How to serve large models fast, reliably and cheaply.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-5-inference-at-scale/01-why-inference-is-different-from-training/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; My AI research</a>
+    <nav aria-label="On this page">
+      <a href="#parts">The 24 parts</a>
+      <a href="https://github.com/mortezakiadi/Research/tree/main/track-5-inference-at-scale">Source on GitHub</a>
+    </nav>
+  </div>
+  <header class="wrap hero">
+    <div>
+      <p class="kicker">An illustrated guide series · Level 5</p>
+      <h1><span>Track 5</span><span>Inference</span><span>at scale</span></h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+      <p class="lede">How to serve large models fast, reliably and cheaply.</p>
+      <p class="bio">Twenty-four short guides on serving metrics, KV memory and PagedAttention, continuous batching and scheduling, vLLM&#x27;s internals, speculative decoding, prefix caching, quantization, parallelism for serving, load balancing, cost, monitoring and deployment, ending with a design-and-benchmark capstone.</p>
+      <div class="actions">
+        <a class="btn btn--solid" href="01-why-inference-is-different-from-training/">Start with Part 1</a>
+        <a class="btn" href="https://github.com/mortezakiadi/Research">See the repo</a>
+      </div>
+    </div>
+    <svg class="sketch" viewBox="0 0 480 370" role="img" aria-labelledby="sk-title sk-desc">
+<title id="sk-title">Track 5: Inference at Scale as steps</title><desc id="sk-desc">Five sticky notes climb like stairs: basics, memory, batching, speed-ups and production. A red arrow says: decode is limited by memory, not math.</desc>
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+<rect class="pop f-yellow" style="--d:0.30s" x="16" y="296" width="196" height="60" transform="rotate(-2 114 326)"/>
+<path class="draw" pathLength="1" style="--d:0.00s" d="M10 292 L214 290 L216 358 L11 360 Z"/>
+<text class="n pop" style="--d:0.35s" x="26" y="333">1</text>
+<text class="t pop" style="--d:0.35s" x="52" y="320">Basics</text>
+<text class="s pop" style="--d:0.35s" x="52" y="342">memory-bound, metrics</text>
+<rect class="pop f-blue" style="--d:0.50s" x="72" y="223" width="196" height="60" transform="rotate(1.5 170 253)"/>
+<path class="draw" pathLength="1" style="--d:0.15s" d="M66 219 L270 217 L272 285 L67 287 Z"/>
+<text class="n pop" style="--d:0.55s" x="82" y="260">2</text>
+<text class="t pop" style="--d:0.55s" x="108" y="247">Memory</text>
+<text class="s pop" style="--d:0.55s" x="108" y="269">KV, PagedAttention</text>
+<rect class="pop f-green" style="--d:0.70s" x="128" y="150" width="196" height="60" transform="rotate(-1.5 226 180)"/>
+<path class="draw" pathLength="1" style="--d:0.30s" d="M122 146 L326 144 L328 212 L123 214 Z"/>
+<text class="n pop" style="--d:0.75s" x="138" y="187">3</text>
+<text class="t pop" style="--d:0.75s" x="164" y="174">Batching</text>
+<text class="s pop" style="--d:0.75s" x="164" y="196">continuous, scheduling</text>
+<rect class="pop f-pink" style="--d:0.90s" x="184" y="77" width="196" height="60" transform="rotate(2 282 107)"/>
+<path class="draw" pathLength="1" style="--d:0.45s" d="M178 73 L382 71 L384 139 L179 141 Z"/>
+<text class="n pop" style="--d:0.95s" x="194" y="114">4</text>
+<text class="t pop" style="--d:0.95s" x="220" y="101">Speed-ups</text>
+<text class="s pop" style="--d:0.95s" x="220" y="123">speculation, caching, bits</text>
+<rect class="pop f-orange" style="--d:1.10s" x="240" y="4" width="196" height="60" transform="rotate(-1 338 34)"/>
+<path class="draw" pathLength="1" style="--d:0.60s" d="M234 0 L438 -2 L440 66 L235 68 Z"/>
+<text class="n pop" style="--d:1.15s" x="250" y="41">5</text>
+<text class="t pop" style="--d:1.15s" x="276" y="28">Production</text>
+<text class="s pop" style="--d:1.15s" x="276" y="50">scale, cost, ops</text>
+<path class="draw red" pathLength="1" style="--d:1.3s" d="M300 300 C 380 290, 440 220, 452 96"/>
+<path class="draw red" pathLength="1" style="--d:1.6s" d="M438 110 L452 92 L466 110"/>
+<text class="note-text pop" style="--d:1.7s" x="246" y="330">decode is limited</text>
+<text class="note-text pop" style="--d:1.7s" x="246" y="354">by memory, not math</text>
+</svg>
+  </header>
+  <section class="wrap wall" id="parts" aria-labelledby="parts-title">
+    <div class="wall-head">
+      <h2 id="parts-title">The 24 parts</h2>
+      <p>Read them in order, or open the one you need.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-2deg" href="01-why-inference-is-different-from-training/">
+          <span class="note-num">Part 1</span>
+          <span class="note-title">Why inference differs</span>
+          <span class="note-body">Decode vs the ridge point, training vs serving, and the levers.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="02-metrics-that-matter/">
+          <span class="note-num">Part 2</span>
+          <span class="note-title">Metrics</span>
+          <span class="note-body">Core metrics, percentiles, and queueing.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="03-anatomy-of-a-single-request/">
+          <span class="note-num">Part 3</span>
+          <span class="note-title">Anatomy of a request</span>
+          <span class="note-body">The stages, prompt-length effects, and simulation.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 3</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="04-kv-cache-revisited-serving-perspective/">
+          <span class="note-num">Part 4</span>
+          <span class="note-title">KV cache for serving</span>
+          <span class="note-body">Reservation waste, three kinds of fragmentation, and on-demand blocks.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="05-pagedattention-virtual-memory-for-attention/">
+          <span class="note-num">Part 5</span>
+          <span class="note-title">PagedAttention</span>
+          <span class="note-body">Block tables, how waste shrinks, and sharing blocks.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 5</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:1deg" href="06-memory-management-os-concepts-for-llm-serving/">
+          <span class="note-num">Part 6</span>
+          <span class="note-title">Memory management</span>
+          <span class="note-body">OS concepts mapped to serving, swap vs recompute, and misleading signals.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 6</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-2deg" href="07-continuous-batching-the-key-to-throughput/">
+          <span class="note-num">Part 7</span>
+          <span class="note-title">Continuous batching</span>
+          <span class="note-body">Static vs continuous batching, and why per-step batching works.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 7</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1.5deg" href="08-scheduling-strategies/">
+          <span class="note-num">Part 8</span>
+          <span class="note-title">Scheduling</span>
+          <span class="note-body">Four policies, why order matters, and preventing starvation.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 8</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-1deg" href="09-iteration-level-batching-the-vllm-insight/">
+          <span class="note-num">Part 9</span>
+          <span class="note-title">Iteration-level batching</span>
+          <span class="note-body">Prefill stalls, the token budget, and chunk size.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 9</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:2deg" href="10-vllm-architecture-overview/">
+          <span class="note-num">Part 10</span>
+          <span class="note-title">VLLM architecture</span>
+          <span class="note-body">The main components, async serving, and key settings.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1.5deg" href="11-the-vllm-scheduler-deep-dive/">
+          <span class="note-num">Part 11</span>
+          <span class="note-title">VLLM scheduler</span>
+          <span class="note-body">The three flows, the two limits, and a worked step.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 11</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1deg" href="12-engine-deep-dive-where-compute-happens/">
+          <span class="note-num">Part 12</span>
+          <span class="note-title">Engine deep dive</span>
+          <span class="note-body">One engine step, attention kernels, and CUDA graphs.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 12</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-2deg" href="13-speculative-decoding-trading-draft-compute-for-latency/">
+          <span class="note-num">Part 13</span>
+          <span class="note-title">Speculative decoding</span>
+          <span class="note-body">Draft and verify, expected tokens per pass, and when it helps.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 13</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1.5deg" href="14-prefix-caching-shared-prompts-shared-compute/">
+          <span class="note-num">Part 14</span>
+          <span class="note-title">Prefix caching</span>
+          <span class="note-body">Repeated prefill, block hashing, and what breaks caching.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 14</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1deg" href="15-quantization-for-serving-memory-vs-quality/">
+          <span class="note-num">Part 15</span>
+          <span class="note-title">Quantization for serving</span>
+          <span class="note-body">Fitting 70B, why decode speeds up, and choosing a method.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 15</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:2deg" href="16-kv-cache-compression-squeezing-more-sequences/">
+          <span class="note-num">Part 16</span>
+          <span class="note-title">KV compression</span>
+          <span class="note-body">INT8 KV cache, compression options, and scale granularity.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 16</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-1.5deg" href="17-tensor-parallelism-for-inference/">
+          <span class="note-num">Part 17</span>
+          <span class="note-title">TP for inference</span>
+          <span class="note-body">Why TP for serving, its communication cost, and diminishing returns.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 17</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1deg" href="18-pipeline-serving-when-tp-doesnt-scale/">
+          <span class="note-num">Part 18</span>
+          <span class="note-title">Pipeline serving</span>
+          <span class="note-body">TP vs PP across nodes, the serving bubble, and hybrids.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 18</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-2deg" href="19-load-balancing-multi-instance-serving/">
+          <span class="note-num">Part 19</span>
+          <span class="note-title">Load balancing</span>
+          <span class="note-body">Routing policies, consistent hashing, and hot prefixes.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 19</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:1.5deg" href="20-cost-modeling-the-business-of-serving/">
+          <span class="note-num">Part 20</span>
+          <span class="note-title">Serving cost</span>
+          <span class="note-body">Cost per million tokens, the cost breakdown, and levers.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 20</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1deg" href="21-monitoring-and-debugging-finding-the-bottleneck/">
+          <span class="note-num">Part 21</span>
+          <span class="note-title">Monitoring</span>
+          <span class="note-body">Symptoms to causes, a debugging routine, and alerting.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 21</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="22-deployment-patterns-architectures-for-production/">
+          <span class="note-num">Part 22</span>
+          <span class="note-title">Deployment patterns</span>
+          <span class="note-body">Model cascades, canary rollouts, and multi-LoRA serving.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 22</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1.5deg" href="23-capstone-part-a-design-inference-system/">
+          <span class="note-num">Part 23</span>
+          <span class="note-title">Capstone A: design</span>
+          <span class="note-body">The brief, the memory budget, and the layout.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 23</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1deg" href="24-capstone-part-b-optimize-and-benchmark/">
+          <span class="note-num">Part 24</span>
+          <span class="note-title">Capstone B: benchmark</span>
+          <span class="note-body">Sanity formulas, benchmark pitfalls, and the optimization loop.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 24</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="../track-0-foundations/">
+          <span class="note-num">Other level</span>
+          <span class="note-title">Level 0: Foundations</span>
+          <span class="note-body">Memory, number formats, optimizers, backprop, initialization, scaling laws, bandwidth and a debugging flowchart.</span>
+          <span class="note-tags">9 parts, original diagrams</span>
+          <span class="note-cta">Visit the level</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <footer class="wrap foot" id="about">
+    <div>
+      <h2>About the series</h2>
+      <p>I'm Morteza Kiadi. I build and explain the infrastructure behind AI, and I learn by drawing. These guides are my own notes, in my own words and pictures, collected while working through AI topics that interest me.</p>
+    </div>
+    <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+      <span class="note-title">More of my work</span>
+      <span class="note-body">Projects, Kubernetes deep dives and platform designs.</span>
+      <span class="note-cta">Visit my page</span>
+    </a>
+  </footer>
+  <p class="wrap fine">Morteza Kiadi, 2026. The source for this site lives in the <a href="https://github.com/mortezakiadi/Research">Research repo</a>.</p>
+</main>
+</body>
+</html>

@@ -45,4 +45,4 @@ Find the biggest failure category, add or fix data aimed at it, retrain, and com
 
 ---
 
-**Previous:** [Part 23: Capstone Part 1: Full Pipeline, SFT to DPO](../23-capstone-part-1-full-pipeline-sft-to-dpo/README.md) · [All parts](../README.md)
+**Previous:** [Part 23: Capstone Part 1: Full Pipeline, SFT to DPO](../23-capstone-part-1-full-pipeline-sft-to-dpo/README.md) · **Next:** [Level 5, Part 1: Why Inference Is Different from Training](../../track-5-inference-at-scale/01-why-inference-is-different-from-training/README.md) · [All parts](../README.md)

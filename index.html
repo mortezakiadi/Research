@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My AI research | Morteza Kiadi</title>
-<meta name="description" content="My illustrated notes on AI topics: memory, precision, optimizers, scaling, attention, KV cache, tokenization, data, architecture and distributed training. 88 parts, 409 original diagrams.">
+<meta name="description" content="My illustrated notes on AI topics: memory, precision, optimizers, scaling, attention, KV cache, tokenization, data, architecture and distributed training. 112 parts, 481 original diagrams.">
 <meta property="og:title" content="My AI research">
 <meta property="og:description" content="Picture-led guides on how large language models are trained and served.">
 <meta property="og:type" content="website">
@@ -32,45 +32,43 @@
       <h1><span>My AI</span><span>research</span></h1>
       <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
       <p class="lede">Most training failures are a number you could have worked out first.</p>
-      <p class="bio">Short guides on the ideas research engineers use every day: where memory goes, why numbers break and how optimizers move, how attention, the KV cache, tokens and data shape a language model, how training is split across many GPUs, how to predict quality and cost before training, and how post-training turns a base model into an assistant. Every idea is a picture first, with a plain explanation and the arithmetic under it.</p>
+      <p class="bio">Short guides on the ideas research engineers use every day: where memory goes, why numbers break and how optimizers move, how attention, the KV cache, tokens and data shape a language model, how training is split across many GPUs, how to predict quality and cost before training, how post-training turns a base model into an assistant, and how models are served fast and cheaply. Every idea is a picture first, with a plain explanation and the arithmetic under it.</p>
       <div class="actions">
         <a class="btn btn--solid" href="track-0-foundations/">Start with Level 0</a>
         <a class="btn" href="https://github.com/mortezakiadi/Research">See the repo</a>
       </div>
     </div>
     <svg class="sketch" viewBox="0 0 480 370" role="img" aria-labelledby="sk-title sk-desc">
-<title id="sk-title">The levels as steps</title><desc id="sk-desc">Sticky notes climb like stairs, one per level: Level 0 foundations, Level 1 llm training, Level 2 distributed, Level 3 scaling laws, Level 4 post-training, Level 5 next levels. A red arrow says: estimate first, then spend the GPU hours.</desc>
+<title id="sk-title">The levels as steps</title><desc id="sk-desc">Sticky notes climb like stairs, one per level: Level 0 foundations, Level 1 llm training, Level 2 distributed, Level 3 scaling laws, Level 4 post-training, Level 5 inference, Level 6 next levels. A red arrow says: estimate first, then spend the GPU hours.</desc>
 <defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
-<rect class="pop f-yellow" style="--d:0.30s" x="16" y="304" width="196" height="52" transform="rotate(-2 114 330)"/>
-<path class="draw" pathLength="1" style="--d:0.00s" d="M10 300 L214 298 L216 358 L11 360 Z"/>
-<text class="n pop" style="--d:0.35s" x="26" y="341">0</text>
-<text class="t pop" style="--d:0.35s" x="52" y="328">Foundations</text>
-<text class="s pop" style="--d:0.35s" x="52" y="350">memory, numbers, optimizers</text>
-<rect class="pop f-blue" style="--d:0.50s" x="61" y="245" width="196" height="52" transform="rotate(1.5 159 271)"/>
-<path class="draw" pathLength="1" style="--d:0.15s" d="M55 241 L259 239 L261 300 L56 302 Z"/>
-<text class="n pop" style="--d:0.55s" x="71" y="282">1</text>
-<text class="t pop" style="--d:0.55s" x="97" y="269">LLM training</text>
-<text class="s pop" style="--d:0.55s" x="97" y="291">attention, tokens, data</text>
-<rect class="pop f-green" style="--d:0.70s" x="106" y="187" width="196" height="52" transform="rotate(-1.5 204 213)"/>
-<path class="draw" pathLength="1" style="--d:0.30s" d="M100 183 L304 181 L306 241 L101 243 Z"/>
-<text class="n pop" style="--d:0.75s" x="116" y="224">2</text>
-<text class="t pop" style="--d:0.75s" x="142" y="211">Distributed</text>
-<text class="s pop" style="--d:0.75s" x="142" y="233">many GPUs, one model</text>
-<rect class="pop f-pink" style="--d:0.90s" x="150" y="128" width="196" height="52" transform="rotate(2 248 155)"/>
-<path class="draw" pathLength="1" style="--d:0.45s" d="M144 124 L348 122 L350 183 L145 185 Z"/>
-<text class="n pop" style="--d:0.95s" x="160" y="165">3</text>
-<text class="t pop" style="--d:0.95s" x="186" y="152">Scaling laws</text>
-<text class="s pop" style="--d:0.95s" x="186" y="174">predict loss and cost</text>
-<rect class="pop f-orange" style="--d:1.10s" x="195" y="70" width="196" height="52" transform="rotate(-1 293 96)"/>
-<path class="draw" pathLength="1" style="--d:0.60s" d="M189 66 L393 64 L395 124 L190 126 Z"/>
-<text class="n pop" style="--d:1.15s" x="205" y="107">4</text>
-<text class="t pop" style="--d:1.15s" x="231" y="94">Post-training</text>
-<text class="s pop" style="--d:1.15s" x="231" y="116">SFT, RLHF, DPO</text>
-<rect class="pop f-yellow" style="--d:1.30s" x="240" y="12" width="196" height="52" transform="rotate(-2 338 38)"/>
-<path class="draw" pathLength="1" style="--d:0.75s" d="M234 8 L438 6 L440 66 L235 68 Z"/>
-<text class="n pop" style="--d:1.35s" x="250" y="49">5</text>
-<text class="t pop" style="--d:1.35s" x="276" y="36">Next levels</text>
-<text class="s pop" style="--d:1.35s" x="276" y="58">coming soon</text>
+<rect class="pop f-yellow" style="--d:0.30s" x="16" y="313" width="196" height="43" transform="rotate(-2 114 335)"/>
+<path class="draw" pathLength="1" style="--d:0.00s" d="M10 309 L214 307 L216 358 L11 360 Z"/>
+<text class="n pop" style="--d:0.35s" x="26" y="344" font-size="22">0</text>
+<text class="t pop" style="--d:0.35s" x="50" y="342" font-size="18">Foundations</text>
+<rect class="pop f-blue" style="--d:0.50s" x="53" y="265" width="196" height="43" transform="rotate(1.5 151 286)"/>
+<path class="draw" pathLength="1" style="--d:0.15s" d="M47 261 L251 259 L253 309 L48 311 Z"/>
+<text class="n pop" style="--d:0.55s" x="63" y="295" font-size="22">1</text>
+<text class="t pop" style="--d:0.55s" x="87" y="293" font-size="18">LLM training</text>
+<rect class="pop f-green" style="--d:0.70s" x="91" y="216" width="196" height="43" transform="rotate(-1.5 189 237)"/>
+<path class="draw" pathLength="1" style="--d:0.30s" d="M85 212 L289 210 L291 261 L86 263 Z"/>
+<text class="n pop" style="--d:0.75s" x="101" y="246" font-size="22">2</text>
+<text class="t pop" style="--d:0.75s" x="125" y="244" font-size="18">Distributed</text>
+<rect class="pop f-pink" style="--d:0.90s" x="128" y="167" width="196" height="43" transform="rotate(2 226 189)"/>
+<path class="draw" pathLength="1" style="--d:0.45s" d="M122 163 L326 161 L328 212 L123 214 Z"/>
+<text class="n pop" style="--d:0.95s" x="138" y="198" font-size="22">3</text>
+<text class="t pop" style="--d:0.95s" x="162" y="196" font-size="18">Scaling laws</text>
+<rect class="pop f-orange" style="--d:1.10s" x="165" y="119" width="196" height="43" transform="rotate(-1 263 140)"/>
+<path class="draw" pathLength="1" style="--d:0.60s" d="M159 115 L363 113 L365 163 L160 165 Z"/>
+<text class="n pop" style="--d:1.15s" x="175" y="149" font-size="22">4</text>
+<text class="t pop" style="--d:1.15s" x="199" y="147" font-size="18">Post-training</text>
+<rect class="pop f-yellow" style="--d:1.30s" x="203" y="70" width="196" height="43" transform="rotate(-2 301 91)"/>
+<path class="draw" pathLength="1" style="--d:0.75s" d="M197 66 L401 64 L403 115 L198 117 Z"/>
+<text class="n pop" style="--d:1.35s" x="213" y="100" font-size="22">5</text>
+<text class="t pop" style="--d:1.35s" x="237" y="98" font-size="18">Inference</text>
+<rect class="pop f-blue" style="--d:1.50s" x="240" y="21" width="196" height="43" transform="rotate(1.5 338 43)"/>
+<path class="draw" pathLength="1" style="--d:0.90s" d="M234 17 L438 15 L440 66 L235 68 Z"/>
+<text class="n pop" style="--d:1.55s" x="250" y="52" font-size="22">6</text>
+<text class="t pop" style="--d:1.55s" x="274" y="50" font-size="18">Next levels</text>
 <path class="draw red" pathLength="1" style="--d:1.3s" d="M300 300 C 380 290, 440 220, 452 96"/>
 <path class="draw red" pathLength="1" style="--d:1.6s" d="M438 110 L452 92 L466 110"/>
 <text class="note-text pop" style="--d:1.7s" x="246" y="330">estimate first,</text>
@@ -126,6 +124,15 @@
           <span class="note-body">SFT, LoRA, reward models, PPO, KL, DPO and variants, CAI, RLAIF, oversight, evals and a capstone.</span>
           <span class="note-tags">24 parts, 70 diagrams</span>
           <span class="note-cta">Open Level 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:1deg" href="#track-5-inference-at-scale">
+          <span class="note-num">Level 5</span>
+          <span class="note-title">Inference at Scale</span>
+          <span class="note-body">Metrics, PagedAttention, continuous batching, vLLM, speculation, caching, quantization, cost and a capstone.</span>
+          <span class="note-tags">24 parts, 72 diagrams</span>
+          <span class="note-cta">Open Level 5</span>
         </a>
       </li>
       <li>
@@ -965,6 +972,230 @@
           <span class="note-num">Part 24</span>
           <span class="note-title">Capstone 2: iterate</span>
           <span class="note-body">Two layers of evaluation, failure categories, and iteration.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 24</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section class="wrap wall" id="track-5-inference-at-scale" aria-labelledby="track-5-inference-at-scale-title">
+    <div class="wall-head">
+      <h2 id="track-5-inference-at-scale-title">Track 5: Inference at Scale</h2>
+      <p>How to serve large models fast, reliably and cheaply.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-2deg" href="track-5-inference-at-scale/01-why-inference-is-different-from-training/">
+          <span class="note-num">Part 1</span>
+          <span class="note-title">Why inference differs</span>
+          <span class="note-body">Decode vs the ridge point, training vs serving, and the levers.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="track-5-inference-at-scale/02-metrics-that-matter/">
+          <span class="note-num">Part 2</span>
+          <span class="note-title">Metrics</span>
+          <span class="note-body">Core metrics, percentiles, and queueing.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="track-5-inference-at-scale/03-anatomy-of-a-single-request/">
+          <span class="note-num">Part 3</span>
+          <span class="note-title">Anatomy of a request</span>
+          <span class="note-body">The stages, prompt-length effects, and simulation.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 3</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="track-5-inference-at-scale/04-kv-cache-revisited-serving-perspective/">
+          <span class="note-num">Part 4</span>
+          <span class="note-title">KV cache for serving</span>
+          <span class="note-body">Reservation waste, three kinds of fragmentation, and on-demand blocks.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="track-5-inference-at-scale/05-pagedattention-virtual-memory-for-attention/">
+          <span class="note-num">Part 5</span>
+          <span class="note-title">PagedAttention</span>
+          <span class="note-body">Block tables, how waste shrinks, and sharing blocks.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 5</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:1deg" href="track-5-inference-at-scale/06-memory-management-os-concepts-for-llm-serving/">
+          <span class="note-num">Part 6</span>
+          <span class="note-title">Memory management</span>
+          <span class="note-body">OS concepts mapped to serving, swap vs recompute, and misleading signals.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 6</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-2deg" href="track-5-inference-at-scale/07-continuous-batching-the-key-to-throughput/">
+          <span class="note-num">Part 7</span>
+          <span class="note-title">Continuous batching</span>
+          <span class="note-body">Static vs continuous batching, and why per-step batching works.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 7</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1.5deg" href="track-5-inference-at-scale/08-scheduling-strategies/">
+          <span class="note-num">Part 8</span>
+          <span class="note-title">Scheduling</span>
+          <span class="note-body">Four policies, why order matters, and preventing starvation.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 8</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-1deg" href="track-5-inference-at-scale/09-iteration-level-batching-the-vllm-insight/">
+          <span class="note-num">Part 9</span>
+          <span class="note-title">Iteration-level batching</span>
+          <span class="note-body">Prefill stalls, the token budget, and chunk size.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 9</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:2deg" href="track-5-inference-at-scale/10-vllm-architecture-overview/">
+          <span class="note-num">Part 10</span>
+          <span class="note-title">VLLM architecture</span>
+          <span class="note-body">The main components, async serving, and key settings.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1.5deg" href="track-5-inference-at-scale/11-the-vllm-scheduler-deep-dive/">
+          <span class="note-num">Part 11</span>
+          <span class="note-title">VLLM scheduler</span>
+          <span class="note-body">The three flows, the two limits, and a worked step.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 11</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1deg" href="track-5-inference-at-scale/12-engine-deep-dive-where-compute-happens/">
+          <span class="note-num">Part 12</span>
+          <span class="note-title">Engine deep dive</span>
+          <span class="note-body">One engine step, attention kernels, and CUDA graphs.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 12</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-2deg" href="track-5-inference-at-scale/13-speculative-decoding-trading-draft-compute-for-latency/">
+          <span class="note-num">Part 13</span>
+          <span class="note-title">Speculative decoding</span>
+          <span class="note-body">Draft and verify, expected tokens per pass, and when it helps.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 13</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1.5deg" href="track-5-inference-at-scale/14-prefix-caching-shared-prompts-shared-compute/">
+          <span class="note-num">Part 14</span>
+          <span class="note-title">Prefix caching</span>
+          <span class="note-body">Repeated prefill, block hashing, and what breaks caching.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 14</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1deg" href="track-5-inference-at-scale/15-quantization-for-serving-memory-vs-quality/">
+          <span class="note-num">Part 15</span>
+          <span class="note-title">Quantization for serving</span>
+          <span class="note-body">Fitting 70B, why decode speeds up, and choosing a method.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 15</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:2deg" href="track-5-inference-at-scale/16-kv-cache-compression-squeezing-more-sequences/">
+          <span class="note-num">Part 16</span>
+          <span class="note-title">KV compression</span>
+          <span class="note-body">INT8 KV cache, compression options, and scale granularity.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 16</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-1.5deg" href="track-5-inference-at-scale/17-tensor-parallelism-for-inference/">
+          <span class="note-num">Part 17</span>
+          <span class="note-title">TP for inference</span>
+          <span class="note-body">Why TP for serving, its communication cost, and diminishing returns.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 17</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1deg" href="track-5-inference-at-scale/18-pipeline-serving-when-tp-doesnt-scale/">
+          <span class="note-num">Part 18</span>
+          <span class="note-title">Pipeline serving</span>
+          <span class="note-body">TP vs PP across nodes, the serving bubble, and hybrids.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 18</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-2deg" href="track-5-inference-at-scale/19-load-balancing-multi-instance-serving/">
+          <span class="note-num">Part 19</span>
+          <span class="note-title">Load balancing</span>
+          <span class="note-body">Routing policies, consistent hashing, and hot prefixes.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 19</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:1.5deg" href="track-5-inference-at-scale/20-cost-modeling-the-business-of-serving/">
+          <span class="note-num">Part 20</span>
+          <span class="note-title">Serving cost</span>
+          <span class="note-body">Cost per million tokens, the cost breakdown, and levers.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 20</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1deg" href="track-5-inference-at-scale/21-monitoring-and-debugging-finding-the-bottleneck/">
+          <span class="note-num">Part 21</span>
+          <span class="note-title">Monitoring</span>
+          <span class="note-body">Symptoms to causes, a debugging routine, and alerting.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 21</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="track-5-inference-at-scale/22-deployment-patterns-architectures-for-production/">
+          <span class="note-num">Part 22</span>
+          <span class="note-title">Deployment patterns</span>
+          <span class="note-body">Model cascades, canary rollouts, and multi-LoRA serving.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 22</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1.5deg" href="track-5-inference-at-scale/23-capstone-part-a-design-inference-system/">
+          <span class="note-num">Part 23</span>
+          <span class="note-title">Capstone A: design</span>
+          <span class="note-body">The brief, the memory budget, and the layout.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 23</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1deg" href="track-5-inference-at-scale/24-capstone-part-b-optimize-and-benchmark/">
+          <span class="note-num">Part 24</span>
+          <span class="note-title">Capstone B: benchmark</span>
+          <span class="note-body">Sanity formulas, benchmark pitfalls, and the optimization loop.</span>
           <span class="note-tags">3 diagrams</span>
           <span class="note-cta">Read Part 24</span>
         </a>

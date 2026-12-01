@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vLLM Architecture Overview | Track 5: Inference at Scale</title>
+<meta name="description" content="The pieces of a modern serving engine and how a step loop ties them together. Part 10 of 24 in Track 5: Inference at Scale, my illustrated notes on AI topics.">
+<meta property="og:title" content="vLLM Architecture Overview">
+<meta property="og:description" content="The pieces of a modern serving engine and how a step loop ties them together.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-5-inference-at-scale/10-vllm-architecture-overview/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 5: Inference at Scale</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-5-inference-at-scale/10-vllm-architecture-overview">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 5: Inference at Scale · Part 10 of 24</p>
+    <h1>vLLM Architecture Overview</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">The pieces of a modern serving engine and how a step loop ties them together.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-why-inference-is-different-from-training/">1. why inference differs</a></li><li><a href="../02-metrics-that-matter/">2. metrics</a></li><li><a href="../03-anatomy-of-a-single-request/">3. anatomy of a request</a></li><li><a href="../04-kv-cache-revisited-serving-perspective/">4. KV cache for serving</a></li><li><a href="../05-pagedattention-virtual-memory-for-attention/">5. PagedAttention</a></li><li><a href="../06-memory-management-os-concepts-for-llm-serving/">6. memory management</a></li><li><a href="../07-continuous-batching-the-key-to-throughput/">7. continuous batching</a></li><li><a href="../08-scheduling-strategies/">8. scheduling</a></li><li><a href="../09-iteration-level-batching-the-vllm-insight/">9. iteration-level batching</a></li><li><span aria-current="page">10. vLLM architecture</span></li><li><a href="../11-the-vllm-scheduler-deep-dive/">11. vLLM scheduler</a></li><li><a href="../12-engine-deep-dive-where-compute-happens/">12. engine deep dive</a></li><li><a href="../13-speculative-decoding-trading-draft-compute-for-latency/">13. speculative decoding</a></li><li><a href="../14-prefix-caching-shared-prompts-shared-compute/">14. prefix caching</a></li><li><a href="../15-quantization-for-serving-memory-vs-quality/">15. quantization for serving</a></li><li><a href="../16-kv-cache-compression-squeezing-more-sequences/">16. KV compression</a></li><li><a href="../17-tensor-parallelism-for-inference/">17. TP for inference</a></li><li><a href="../18-pipeline-serving-when-tp-doesnt-scale/">18. pipeline serving</a></li><li><a href="../19-load-balancing-multi-instance-serving/">19. load balancing</a></li><li><a href="../20-cost-modeling-the-business-of-serving/">20. serving cost</a></li><li><a href="../21-monitoring-and-debugging-finding-the-bottleneck/">21. monitoring</a></li><li><a href="../22-deployment-patterns-architectures-for-production/">22. deployment patterns</a></li><li><a href="../23-capstone-part-a-design-inference-system/">23. capstone A: design</a></li><li><a href="../24-capstone-part-b-optimize-and-benchmark/">24. capstone B: benchmark</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>vLLM is an async API server in front of an engine loop. Each step the scheduler picks a batch, the block manager assigns KV blocks, and GPU workers run the model. A few settings control most of its behaviour.</p></div></section>
+<section class="wrap chapter" id="how-vllm-is-put-together" aria-labelledby="how-vllm-is-put-together-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="how-vllm-is-put-together-h">How vLLM is put together</h2></div>
+  <figure class="fig"><div class="card"><img src="images/layers.png" alt="The main pieces" width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>vLLM is a loop: each step, the scheduler picks a batch, the block manager gives it memory, and the workers run the model.</p><p>An asynchronous API server accepts many requests on one event loop, so it never blocks while the GPU works. The engine runs the step loop. Workers, one per GPU, run the model; with tensor parallelism they each hold a slice.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/async.png" alt="Why async" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>The front end is asynchronous so it can juggle hundreds of open requests.</p><p>Requests arrive and leave at any time, and their tokens stream out one by one. An event loop can handle all of them without a thread each, keeping the GPU fed.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/config.png" alt="Key settings" width="2400" height="1164" loading="lazy" decoding="async"></div><figcaption><p>A few settings control most of vLLM&#x27;s behaviour.</p><p>The memory fraction sets how much of the GPU is used for weights plus KV blocks. Max sequences and max batched tokens shape each step. Tensor-parallel size sets how many GPUs share one copy of the model.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>API server → engine → scheduler + block manager → workers.</li><li>An async event loop handles hundreds of requests.</li><li>Each step: pick a batch, give it blocks, run the model.</li><li>Tune memory fraction, max sequences, token budget and TP size.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../09-iteration-level-batching-the-vllm-insight/"><span class="note-num">&larr; Part 9</span><span class="note-title">iteration-level batching</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../11-the-vllm-scheduler-deep-dive/"><span class="note-num">Part 11 &rarr;</span><span class="note-title">vLLM scheduler</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>
