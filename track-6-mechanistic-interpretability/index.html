@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track 6: Mechanistic Interpretability | My AI research</title>
+<meta name="description" content="Short guides, full of pictures, on mechanistic interpretability: hooks and TransformerLens, linear probes and their limits, attention patterns, QK and OV circuits, the residual stream, neurons, features and superposition, sparse autoencoders, activation and path patching, ablations, induction heads, the IOI circuit, validation, limits and research frontiers. Each part explains one idea in simple words.">
+<meta property="og:title" content="Track 6: Mechanistic Interpretability">
+<meta property="og:description" content="How to look inside a model and find the algorithms it learned.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-6-mechanistic-interpretability/01-why-mechanistic-interpretability/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; My AI research</a>
+    <nav aria-label="On this page">
+      <a href="#parts">The 24 parts</a>
+      <a href="https://github.com/mortezakiadi/Research/tree/main/track-6-mechanistic-interpretability">Source on GitHub</a>
+    </nav>
+  </div>
+  <header class="wrap hero">
+    <div>
+      <p class="kicker">An illustrated guide series · Level 6</p>
+      <h1><span>Track 6</span><span>Mechanistic</span><span>interpretability</span></h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+      <p class="lede">How to look inside a model and find the algorithms it learned.</p>
+      <p class="bio">Twenty-four short guides on hooks and TransformerLens, probes and their limits, attention patterns and QK/OV circuits, features, superposition and sparse autoencoders, patching and ablation, induction heads and the IOI circuit, validation, limits and frontiers, ending with a circuit-discovery capstone.</p>
+      <div class="actions">
+        <a class="btn btn--solid" href="01-why-mechanistic-interpretability/">Start with Part 1</a>
+        <a class="btn" href="https://github.com/mortezakiadi/Research">See the repo</a>
+      </div>
+    </div>
+    <svg class="sketch" viewBox="0 0 480 370" role="img" aria-labelledby="sk-title sk-desc">
+<title id="sk-title">Track 6: Mechanistic Interpretability as steps</title><desc id="sk-desc">Five sticky notes climb like stairs: tools, probes, attention, features and circuits. A red arrow says: intervene, don&#x27;t just observe.</desc>
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+<rect class="pop f-yellow" style="--d:0.30s" x="16" y="296" width="196" height="60" transform="rotate(-2 114 326)"/>
+<path class="draw" pathLength="1" style="--d:0.00s" d="M10 292 L214 290 L216 358 L11 360 Z"/>
+<text class="n pop" style="--d:0.35s" x="26" y="333">1</text>
+<text class="t pop" style="--d:0.35s" x="52" y="320">Tools</text>
+<text class="s pop" style="--d:0.35s" x="52" y="342">hooks, TransformerLens</text>
+<rect class="pop f-blue" style="--d:0.50s" x="72" y="223" width="196" height="60" transform="rotate(1.5 170 253)"/>
+<path class="draw" pathLength="1" style="--d:0.15s" d="M66 219 L270 217 L272 285 L67 287 Z"/>
+<text class="n pop" style="--d:0.55s" x="82" y="260">2</text>
+<text class="t pop" style="--d:0.55s" x="108" y="247">Probes</text>
+<text class="s pop" style="--d:0.55s" x="108" y="269">and their limits</text>
+<rect class="pop f-green" style="--d:0.70s" x="128" y="150" width="196" height="60" transform="rotate(-1.5 226 180)"/>
+<path class="draw" pathLength="1" style="--d:0.30s" d="M122 146 L326 144 L328 212 L123 214 Z"/>
+<text class="n pop" style="--d:0.75s" x="138" y="187">3</text>
+<text class="t pop" style="--d:0.75s" x="164" y="174">Attention</text>
+<text class="s pop" style="--d:0.75s" x="164" y="196">patterns, QK, OV</text>
+<rect class="pop f-pink" style="--d:0.90s" x="184" y="77" width="196" height="60" transform="rotate(2 282 107)"/>
+<path class="draw" pathLength="1" style="--d:0.45s" d="M178 73 L382 71 L384 139 L179 141 Z"/>
+<text class="n pop" style="--d:0.95s" x="194" y="114">4</text>
+<text class="t pop" style="--d:0.95s" x="220" y="101">Features</text>
+<text class="s pop" style="--d:0.95s" x="220" y="123">superposition, SAEs</text>
+<rect class="pop f-orange" style="--d:1.10s" x="240" y="4" width="196" height="60" transform="rotate(-1 338 34)"/>
+<path class="draw" pathLength="1" style="--d:0.60s" d="M234 0 L438 -2 L440 66 L235 68 Z"/>
+<text class="n pop" style="--d:1.15s" x="250" y="41">5</text>
+<text class="t pop" style="--d:1.15s" x="276" y="28">Circuits</text>
+<text class="s pop" style="--d:1.15s" x="276" y="50">patching, IOI, validation</text>
+<path class="draw red" pathLength="1" style="--d:1.3s" d="M300 300 C 380 290, 440 220, 452 96"/>
+<path class="draw red" pathLength="1" style="--d:1.6s" d="M438 110 L452 92 L466 110"/>
+<text class="note-text pop" style="--d:1.7s" x="246" y="330">intervene,</text>
+<text class="note-text pop" style="--d:1.7s" x="246" y="354">don&#x27;t just observe</text>
+</svg>
+  </header>
+  <section class="wrap wall" id="parts" aria-labelledby="parts-title">
+    <div class="wall-head">
+      <h2 id="parts-title">The 24 parts</h2>
+      <p>Read them in order, or open the one you need.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-2deg" href="01-why-mechanistic-interpretability/">
+          <span class="note-num">Part 1</span>
+          <span class="note-title">Why mech interp</span>
+          <span class="note-body">Three levels of explanation, why it matters, and the IOI example.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="02-hooks-and-activation-access/">
+          <span class="note-num">Part 2</span>
+          <span class="note-title">Hooks</span>
+          <span class="note-body">What hooks do, common patterns, and the leak.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="03-transformerlens-deep-dive/">
+          <span class="note-num">Part 3</span>
+          <span class="note-title">TransformerLens</span>
+          <span class="note-body">Hook points, the cache, and GPT-2 small.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 3</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="04-linear-probes-the-simplest-tool/">
+          <span class="note-num">Part 4</span>
+          <span class="note-title">Linear probes</span>
+          <span class="note-body">What a probe is, probing by layer, and why linear.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="05-probing-methodology/">
+          <span class="note-num">Part 5</span>
+          <span class="note-title">Probing methodology</span>
+          <span class="note-body">Baselines, control tasks, and a checklist.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 5</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:1deg" href="06-the-limits-of-probing/">
+          <span class="note-num">Part 6</span>
+          <span class="note-title">Limits of probing</span>
+          <span class="note-body">Present vs used, probe power, and moving to interventions.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 6</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-2deg" href="07-attention-patterns/">
+          <span class="note-num">Part 7</span>
+          <span class="note-title">Attention patterns</span>
+          <span class="note-body">Common patterns, why attention can mislead, and sinks.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 7</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1.5deg" href="08-qk-and-ov-circuits/">
+          <span class="note-num">Part 8</span>
+          <span class="note-title">QK and OV</span>
+          <span class="note-body">The two circuits, their low rank, and what they reveal.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 8</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-1deg" href="09-attention-as-information-movement/">
+          <span class="note-num">Part 9</span>
+          <span class="note-title">Information movement</span>
+          <span class="note-body">Read-compute-write, additivity, and moving vs transforming.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 9</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:2deg" href="10-neurons-and-features/">
+          <span class="note-num">Part 10</span>
+          <span class="note-title">Neurons and features</span>
+          <span class="note-body">What neurons are, features as directions, and interpreting them.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1.5deg" href="11-superposition/">
+          <span class="note-num">Part 11</span>
+          <span class="note-title">Superposition</span>
+          <span class="note-body">The problem, high-dimensional room, and sparsity.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 11</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1deg" href="12-polysemanticity/">
+          <span class="note-num">Part 12</span>
+          <span class="note-title">Polysemanticity</span>
+          <span class="note-body">Mono vs polysemantic, a small example, and consequences.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 12</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-2deg" href="13-sparse-autoencoders/">
+          <span class="note-num">Part 13</span>
+          <span class="note-title">Sparse autoencoders</span>
+          <span class="note-body">The SAE, its loss trade-off, and results.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 13</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1.5deg" href="14-activation-patching/">
+          <span class="note-num">Part 14</span>
+          <span class="note-title">Activation patching</span>
+          <span class="note-body">The setup, a recovery score, and traps.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 14</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1deg" href="15-path-patching/">
+          <span class="note-num">Part 15</span>
+          <span class="note-title">Path patching</span>
+          <span class="note-body">Activation vs path patching, how it works, and why it&#x27;s needed.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 15</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:2deg" href="16-ablations-and-knockouts/">
+          <span class="note-num">Part 16</span>
+          <span class="note-title">Ablations</span>
+          <span class="note-body">Zero vs mean ablation, reading effects, and backups.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 16</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-1.5deg" href="17-induction-heads/">
+          <span class="note-num">Part 17</span>
+          <span class="note-title">Induction heads</span>
+          <span class="note-body">What induction heads do, how two heads compose, and why it matters.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 17</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1deg" href="18-the-ioi-circuit/">
+          <span class="note-num">Part 18</span>
+          <span class="note-title">The IOI circuit</span>
+          <span class="note-body">The task, the circuit&#x27;s steps, and lessons.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 18</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-2deg" href="19-circuit-validation/">
+          <span class="note-num">Part 19</span>
+          <span class="note-title">Circuit validation</span>
+          <span class="note-body">Three criteria, running the circuit alone, and predictions.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 19</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:1.5deg" href="20-what-interpretability-cant-tell-you/">
+          <span class="note-num">Part 20</span>
+          <span class="note-title">Limits</span>
+          <span class="note-body">The remainder, scaling, and honest limits.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 20</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1deg" href="21-scaling-interpretability-gpt-2-to-gpt-4/">
+          <span class="note-num">Part 21</span>
+          <span class="note-title">Scaling interpretability</span>
+          <span class="note-body">The size gap, what transfers, and strategies.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 21</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="22-research-frontiers-in-mechanistic-interpretability/">
+          <span class="note-num">Part 22</span>
+          <span class="note-title">Research frontiers</span>
+          <span class="note-body">The compute problem, active directions, and getting started.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 22</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1.5deg" href="23-capstone-project-end-to-end-circuit-discovery/">
+          <span class="note-num">Part 23</span>
+          <span class="note-title">Capstone 1: discover</span>
+          <span class="note-body">Choosing a task, the workflow, and writing hypotheses.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 23</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1deg" href="24-capstone-project-validate-and-document-like-a-research-paper/">
+          <span class="note-num">Part 24</span>
+          <span class="note-title">Capstone 2: validate</span>
+          <span class="note-body">Levels of evidence, a validation protocol, and the write-up.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 24</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="../track-0-foundations/">
+          <span class="note-num">Other level</span>
+          <span class="note-title">Level 0: Foundations</span>
+          <span class="note-body">Memory, number formats, optimizers, backprop, initialization, scaling laws, bandwidth and a debugging flowchart.</span>
+          <span class="note-tags">9 parts, original diagrams</span>
+          <span class="note-cta">Visit the level</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <footer class="wrap foot" id="about">
+    <div>
+      <h2>About the series</h2>
+      <p>I'm Morteza Kiadi. I build and explain the infrastructure behind AI, and I learn by drawing. These guides are my own notes, in my own words and pictures, collected while working through AI topics that interest me.</p>
+    </div>
+    <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+      <span class="note-title">More of my work</span>
+      <span class="note-body">Projects, Kubernetes deep dives and platform designs.</span>
+      <span class="note-cta">Visit my page</span>
+    </a>
+  </footer>
+  <p class="wrap fine">Morteza Kiadi, 2026. The source for this site lives in the <a href="https://github.com/mortezakiadi/Research">Research repo</a>.</p>
+</main>
+</body>
+</html>

@@ -45,4 +45,4 @@ Start from a baseline, then try quantization (checking quality first), batching 
 
 ---
 
-**Previous:** [Part 23: Capstone Part A: Design an Inference System](../23-capstone-part-a-design-inference-system/README.md) · [All parts](../README.md)
+**Previous:** [Part 23: Capstone Part A: Design an Inference System](../23-capstone-part-a-design-inference-system/README.md) · **Next:** [Level 6, Part 1: Why Mechanistic Interpretability?](../../track-6-mechanistic-interpretability/01-why-mechanistic-interpretability/README.md) · [All parts](../README.md)

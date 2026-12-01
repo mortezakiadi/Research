@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Path Patching | Track 6: Mechanistic Interpretability</title>
+<meta name="description" content="Isolating one route from a component to another, to turn important parts into a circuit. Part 15 of 24 in Track 6: Mechanistic Interpretability, my illustrated notes on AI topics.">
+<meta property="og:title" content="Path Patching">
+<meta property="og:description" content="Isolating one route from a component to another, to turn important parts into a circuit.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-6-mechanistic-interpretability/15-path-patching/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 6: Mechanistic Interpretability</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-6-mechanistic-interpretability/15-path-patching">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 6: Mechanistic Interpretability · Part 15 of 24</p>
+    <h1>Path Patching</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Isolating one route from a component to another, to turn important parts into a circuit.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-why-mechanistic-interpretability/">1. why mech interp</a></li><li><a href="../02-hooks-and-activation-access/">2. hooks</a></li><li><a href="../03-transformerlens-deep-dive/">3. TransformerLens</a></li><li><a href="../04-linear-probes-the-simplest-tool/">4. linear probes</a></li><li><a href="../05-probing-methodology/">5. probing methodology</a></li><li><a href="../06-the-limits-of-probing/">6. limits of probing</a></li><li><a href="../07-attention-patterns/">7. attention patterns</a></li><li><a href="../08-qk-and-ov-circuits/">8. QK and OV</a></li><li><a href="../09-attention-as-information-movement/">9. information movement</a></li><li><a href="../10-neurons-and-features/">10. neurons and features</a></li><li><a href="../11-superposition/">11. superposition</a></li><li><a href="../12-polysemanticity/">12. polysemanticity</a></li><li><a href="../13-sparse-autoencoders/">13. sparse autoencoders</a></li><li><a href="../14-activation-patching/">14. activation patching</a></li><li><span aria-current="page">15. path patching</span></li><li><a href="../16-ablations-and-knockouts/">16. ablations</a></li><li><a href="../17-induction-heads/">17. induction heads</a></li><li><a href="../18-the-ioi-circuit/">18. the IOI circuit</a></li><li><a href="../19-circuit-validation/">19. circuit validation</a></li><li><a href="../20-what-interpretability-cant-tell-you/">20. limits</a></li><li><a href="../21-scaling-interpretability-gpt-2-to-gpt-4/">21. scaling interpretability</a></li><li><a href="../22-research-frontiers-in-mechanistic-interpretability/">22. research frontiers</a></li><li><a href="../23-capstone-project-end-to-end-circuit-discovery/">23. capstone 1: discover</a></li><li><a href="../24-capstone-project-validate-and-document-like-a-research-paper/">24. capstone 2: validate</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Activation patching shows a component matters. Path patching swaps its clean contribution into just one downstream receiver, showing whether it matters through that route. That gives the edges of a circuit.</p></div></section>
+<section class="wrap chapter" id="which-route" aria-labelledby="which-route-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="which-route-h">Which route?</h2></div>
+  <figure class="fig"><div class="card"><img src="images/paths.png" alt="One output, many routes" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>A component&#x27;s output feeds every later component. Path patching isolates one route.</p><p>Activation patching a head changes everything downstream at once. Path patching changes the head&#x27;s contribution only on the path into one chosen receiver, keeping all other routes at their corrupted values.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/how.png" alt="How it works" width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Path patching works by editing only what one receiver sees.</p><p>Because the residual stream is a sum, you can compute what A added on the clean and corrupted runs, and swap just that piece in B&#x27;s input while freezing everything else. The effect on the output measures the A → B route.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/why.png" alt="Why it&#x27;s needed" width="2400" height="1032" loading="lazy" decoding="async"></div><figcaption><p>Path patching turns &#x27;this head matters&#x27; into &#x27;this head matters because of this connection&#x27;.</p><p>That&#x27;s what you need to draw a circuit diagram: edges, not just important nodes. The IOI circuit in <a href="../18-the-ioi-circuit/">Part 18</a> was mapped this way.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Activation patching changes everything downstream.</li><li>Path patching changes one route only.</li><li>Additivity of the stream makes it possible.</li><li>It finds circuit edges, not just nodes.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../14-activation-patching/"><span class="note-num">&larr; Part 14</span><span class="note-title">activation patching</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../16-ablations-and-knockouts/"><span class="note-num">Part 16 &rarr;</span><span class="note-title">ablations</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

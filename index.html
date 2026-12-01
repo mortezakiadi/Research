@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My AI research | Morteza Kiadi</title>
-<meta name="description" content="My illustrated notes on AI topics: memory, precision, optimizers, scaling, attention, KV cache, tokenization, data, architecture and distributed training. 112 parts, 481 original diagrams.">
+<meta name="description" content="My illustrated notes on AI topics: memory, precision, optimizers, scaling, attention, KV cache, tokenization, data, architecture and distributed training. 136 parts, 553 original diagrams.">
 <meta property="og:title" content="My AI research">
 <meta property="og:description" content="Picture-led guides on how large language models are trained and served.">
 <meta property="og:type" content="website">
@@ -32,14 +32,14 @@
       <h1><span>My AI</span><span>research</span></h1>
       <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
       <p class="lede">Most training failures are a number you could have worked out first.</p>
-      <p class="bio">Short guides on the ideas research engineers use every day: where memory goes, why numbers break and how optimizers move, how attention, the KV cache, tokens and data shape a language model, how training is split across many GPUs, how to predict quality and cost before training, how post-training turns a base model into an assistant, and how models are served fast and cheaply. Every idea is a picture first, with a plain explanation and the arithmetic under it.</p>
+      <p class="bio">Short guides on the ideas research engineers use every day: where memory goes, why numbers break and how optimizers move, how attention, the KV cache, tokens and data shape a language model, how training is split across many GPUs, how to predict quality and cost before training, how post-training turns a base model into an assistant, how models are served fast and cheaply, and how to look inside a model and find its circuits. Every idea is a picture first, with a plain explanation and the arithmetic under it.</p>
       <div class="actions">
         <a class="btn btn--solid" href="track-0-foundations/">Start with Level 0</a>
         <a class="btn" href="https://github.com/mortezakiadi/Research">See the repo</a>
       </div>
     </div>
     <svg class="sketch" viewBox="0 0 480 370" role="img" aria-labelledby="sk-title sk-desc">
-<title id="sk-title">The levels as steps</title><desc id="sk-desc">Sticky notes climb like stairs, one per level: Level 0 foundations, Level 1 llm training, Level 2 distributed, Level 3 scaling laws, Level 4 post-training, Level 5 inference, Level 6 next levels. A red arrow says: estimate first, then spend the GPU hours.</desc>
+<title id="sk-title">The levels as steps</title><desc id="sk-desc">Sticky notes climb like stairs, one per level: Level 0 foundations, Level 1 llm training, Level 2 distributed, Level 3 scaling laws, Level 4 post-training, Level 5 inference, Level 6 interpretability. A red arrow says: estimate first, then spend the GPU hours.</desc>
 <defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
 <rect class="pop f-yellow" style="--d:0.30s" x="16" y="313" width="196" height="43" transform="rotate(-2 114 335)"/>
 <path class="draw" pathLength="1" style="--d:0.00s" d="M10 309 L214 307 L216 358 L11 360 Z"/>
@@ -68,7 +68,7 @@
 <rect class="pop f-blue" style="--d:1.50s" x="240" y="21" width="196" height="43" transform="rotate(1.5 338 43)"/>
 <path class="draw" pathLength="1" style="--d:0.90s" d="M234 17 L438 15 L440 66 L235 68 Z"/>
 <text class="n pop" style="--d:1.55s" x="250" y="52" font-size="22">6</text>
-<text class="t pop" style="--d:1.55s" x="274" y="50" font-size="18">Next levels</text>
+<text class="t pop" style="--d:1.55s" x="274" y="50" font-size="18">Interpretability</text>
 <path class="draw red" pathLength="1" style="--d:1.3s" d="M300 300 C 380 290, 440 220, 452 96"/>
 <path class="draw red" pathLength="1" style="--d:1.6s" d="M438 110 L452 92 L466 110"/>
 <text class="note-text pop" style="--d:1.7s" x="246" y="330">estimate first,</text>
@@ -133,6 +133,15 @@
           <span class="note-body">Metrics, PagedAttention, continuous batching, vLLM, speculation, caching, quantization, cost and a capstone.</span>
           <span class="note-tags">24 parts, 72 diagrams</span>
           <span class="note-cta">Open Level 5</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-2deg" href="#track-6-mechanistic-interpretability">
+          <span class="note-num">Level 6</span>
+          <span class="note-title">Mechanistic Interpretability</span>
+          <span class="note-body">Hooks, probes, QK/OV, superposition, SAEs, patching, induction heads, IOI, validation and capstones.</span>
+          <span class="note-tags">24 parts, 72 diagrams</span>
+          <span class="note-cta">Open Level 6</span>
         </a>
       </li>
       <li>
@@ -1196,6 +1205,230 @@
           <span class="note-num">Part 24</span>
           <span class="note-title">Capstone B: benchmark</span>
           <span class="note-body">Sanity formulas, benchmark pitfalls, and the optimization loop.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 24</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section class="wrap wall" id="track-6-mechanistic-interpretability" aria-labelledby="track-6-mechanistic-interpretability-title">
+    <div class="wall-head">
+      <h2 id="track-6-mechanistic-interpretability-title">Track 6: Mechanistic Interpretability</h2>
+      <p>How to look inside a model and find the algorithms it learned.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-2deg" href="track-6-mechanistic-interpretability/01-why-mechanistic-interpretability/">
+          <span class="note-num">Part 1</span>
+          <span class="note-title">Why mech interp</span>
+          <span class="note-body">Three levels of explanation, why it matters, and the IOI example.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="track-6-mechanistic-interpretability/02-hooks-and-activation-access/">
+          <span class="note-num">Part 2</span>
+          <span class="note-title">Hooks</span>
+          <span class="note-body">What hooks do, common patterns, and the leak.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="track-6-mechanistic-interpretability/03-transformerlens-deep-dive/">
+          <span class="note-num">Part 3</span>
+          <span class="note-title">TransformerLens</span>
+          <span class="note-body">Hook points, the cache, and GPT-2 small.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 3</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="track-6-mechanistic-interpretability/04-linear-probes-the-simplest-tool/">
+          <span class="note-num">Part 4</span>
+          <span class="note-title">Linear probes</span>
+          <span class="note-body">What a probe is, probing by layer, and why linear.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="track-6-mechanistic-interpretability/05-probing-methodology/">
+          <span class="note-num">Part 5</span>
+          <span class="note-title">Probing methodology</span>
+          <span class="note-body">Baselines, control tasks, and a checklist.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 5</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:1deg" href="track-6-mechanistic-interpretability/06-the-limits-of-probing/">
+          <span class="note-num">Part 6</span>
+          <span class="note-title">Limits of probing</span>
+          <span class="note-body">Present vs used, probe power, and moving to interventions.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 6</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-2deg" href="track-6-mechanistic-interpretability/07-attention-patterns/">
+          <span class="note-num">Part 7</span>
+          <span class="note-title">Attention patterns</span>
+          <span class="note-body">Common patterns, why attention can mislead, and sinks.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 7</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1.5deg" href="track-6-mechanistic-interpretability/08-qk-and-ov-circuits/">
+          <span class="note-num">Part 8</span>
+          <span class="note-title">QK and OV</span>
+          <span class="note-body">The two circuits, their low rank, and what they reveal.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 8</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-1deg" href="track-6-mechanistic-interpretability/09-attention-as-information-movement/">
+          <span class="note-num">Part 9</span>
+          <span class="note-title">Information movement</span>
+          <span class="note-body">Read-compute-write, additivity, and moving vs transforming.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 9</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:2deg" href="track-6-mechanistic-interpretability/10-neurons-and-features/">
+          <span class="note-num">Part 10</span>
+          <span class="note-title">Neurons and features</span>
+          <span class="note-body">What neurons are, features as directions, and interpreting them.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1.5deg" href="track-6-mechanistic-interpretability/11-superposition/">
+          <span class="note-num">Part 11</span>
+          <span class="note-title">Superposition</span>
+          <span class="note-body">The problem, high-dimensional room, and sparsity.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 11</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1deg" href="track-6-mechanistic-interpretability/12-polysemanticity/">
+          <span class="note-num">Part 12</span>
+          <span class="note-title">Polysemanticity</span>
+          <span class="note-body">Mono vs polysemantic, a small example, and consequences.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 12</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-2deg" href="track-6-mechanistic-interpretability/13-sparse-autoencoders/">
+          <span class="note-num">Part 13</span>
+          <span class="note-title">Sparse autoencoders</span>
+          <span class="note-body">The SAE, its loss trade-off, and results.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 13</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1.5deg" href="track-6-mechanistic-interpretability/14-activation-patching/">
+          <span class="note-num">Part 14</span>
+          <span class="note-title">Activation patching</span>
+          <span class="note-body">The setup, a recovery score, and traps.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 14</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1deg" href="track-6-mechanistic-interpretability/15-path-patching/">
+          <span class="note-num">Part 15</span>
+          <span class="note-title">Path patching</span>
+          <span class="note-body">Activation vs path patching, how it works, and why it&#x27;s needed.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 15</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:2deg" href="track-6-mechanistic-interpretability/16-ablations-and-knockouts/">
+          <span class="note-num">Part 16</span>
+          <span class="note-title">Ablations</span>
+          <span class="note-body">Zero vs mean ablation, reading effects, and backups.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 16</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-1.5deg" href="track-6-mechanistic-interpretability/17-induction-heads/">
+          <span class="note-num">Part 17</span>
+          <span class="note-title">Induction heads</span>
+          <span class="note-body">What induction heads do, how two heads compose, and why it matters.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 17</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1deg" href="track-6-mechanistic-interpretability/18-the-ioi-circuit/">
+          <span class="note-num">Part 18</span>
+          <span class="note-title">The IOI circuit</span>
+          <span class="note-body">The task, the circuit&#x27;s steps, and lessons.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 18</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-2deg" href="track-6-mechanistic-interpretability/19-circuit-validation/">
+          <span class="note-num">Part 19</span>
+          <span class="note-title">Circuit validation</span>
+          <span class="note-body">Three criteria, running the circuit alone, and predictions.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 19</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:1.5deg" href="track-6-mechanistic-interpretability/20-what-interpretability-cant-tell-you/">
+          <span class="note-num">Part 20</span>
+          <span class="note-title">Limits</span>
+          <span class="note-body">The remainder, scaling, and honest limits.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 20</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1deg" href="track-6-mechanistic-interpretability/21-scaling-interpretability-gpt-2-to-gpt-4/">
+          <span class="note-num">Part 21</span>
+          <span class="note-title">Scaling interpretability</span>
+          <span class="note-body">The size gap, what transfers, and strategies.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 21</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="track-6-mechanistic-interpretability/22-research-frontiers-in-mechanistic-interpretability/">
+          <span class="note-num">Part 22</span>
+          <span class="note-title">Research frontiers</span>
+          <span class="note-body">The compute problem, active directions, and getting started.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 22</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1.5deg" href="track-6-mechanistic-interpretability/23-capstone-project-end-to-end-circuit-discovery/">
+          <span class="note-num">Part 23</span>
+          <span class="note-title">Capstone 1: discover</span>
+          <span class="note-body">Choosing a task, the workflow, and writing hypotheses.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 23</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1deg" href="track-6-mechanistic-interpretability/24-capstone-project-validate-and-document-like-a-research-paper/">
+          <span class="note-num">Part 24</span>
+          <span class="note-title">Capstone 2: validate</span>
+          <span class="note-body">Levels of evidence, a validation protocol, and the write-up.</span>
           <span class="note-tags">3 diagrams</span>
           <span class="note-cta">Read Part 24</span>
         </a>
