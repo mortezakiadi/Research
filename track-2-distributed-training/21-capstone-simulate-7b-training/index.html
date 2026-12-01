@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capstone: Simulate 7B Training | Track 2: Distributed Training</title>
+<meta name="description" content="Plan a 7B training run on one 8-GPU node: memory, strategy, communication, time and pre-launch checks. Part 21 of 21 in Track 2: Distributed Training, my illustrated notes on AI topics.">
+<meta property="og:title" content="Capstone: Simulate 7B Training">
+<meta property="og:description" content="Plan a 7B training run on one 8-GPU node: memory, strategy, communication, time and pre-launch checks.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-2-distributed-training/21-capstone-simulate-7b-training/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 2: Distributed Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-2-distributed-training/21-capstone-simulate-7b-training">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 2: Distributed Training · Part 21 of 21</p>
+    <h1>Capstone: Simulate 7B Training</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Plan a 7B training run on one 8-GPU node: memory, strategy, communication, time and pre-launch checks.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-single-gpu-wall/">1. the single-GPU wall</a></li><li><a href="../02-memory-anatomy-of-training/">2. memory anatomy</a></li><li><a href="../03-the-parallelism-zoo/">3. the parallelism zoo</a></li><li><a href="../04-allreduce-deep-dive/">4. AllReduce</a></li><li><a href="../05-allgather-and-reducescatter/">5. AllGather and ReduceScatter</a></li><li><a href="../06-bandwidth-vs-latency/">6. bandwidth vs latency</a></li><li><a href="../07-communication-overlap/">7. communication overlap</a></li><li><a href="../08-ddp-from-scratch/">8. DDP from scratch</a></li><li><a href="../09-gradient-synchronization/">9. gradient sync</a></li><li><a href="../10-fsdp-sharding-everything/">10. FSDP</a></li><li><a href="../11-tensor-parallelism-basics/">11. tensor parallelism</a></li><li><a href="../12-tp-for-attention/">12. TP for attention</a></li><li><a href="../13-pipeline-parallelism/">13. pipeline parallelism</a></li><li><a href="../14-the-pipeline-bubble/">14. the pipeline bubble</a></li><li><a href="../15-3d-parallelism-design/">15. 3D parallelism</a></li><li><a href="../16-deepspeed-zero-stages/">16. ZeRO stages</a></li><li><a href="../17-megatron-lm-patterns/">17. Megatron-LM</a></li><li><a href="../18-memory-optimization-stack/">18. memory optimization stack</a></li><li><a href="../19-fault-tolerance-and-elastic-training/">19. fault tolerance</a></li><li><a href="../20-debugging-distributed-hell/">20. debugging distributed</a></li><li><span aria-current="page">21. capstone: 7B training</span></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A 7B model needs 112 GB of training state, so plain data parallelism won&#x27;t fit on 80 GB GPUs. ZeRO-2 fits with room to spare and adds no traffic. On one node communication hides behind backward, and the 6ND rule puts the run at days to weeks.</p></div></section>
+<section class="wrap chapter" id="the-brief" aria-labelledby="the-brief-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="the-brief-h">The brief</h2></div>
+  <figure class="fig"><div class="card"><img src="images/brief.png" alt="The brief" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>The capstone pulls the whole track together on one concrete job: training a 7B model on a single 8-GPU node.</p><p>Every GPU is on NVLink, so tensor parallelism is possible, but the guiding rule is the one from <a href="../03-the-parallelism-zoo/">Part 3</a>: choose the simplest strategy that fits. More sharding means more communication.</p><p>The steps are: work out memory, pick a strategy, estimate time, then check for bottlenecks.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="memory-and-strategy" aria-labelledby="memory-and-strategy-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="memory-and-strategy-h">Memory and strategy</h2></div>
+  <figure class="fig"><div class="card"><img src="images/fit.png" alt="Which strategy fits" width="2400" height="1104" loading="lazy" decoding="async"></div><figcaption><p>Plain data parallelism doesn&#x27;t fit, so the question is how much sharding is needed.</p><p>DDP needs 112 GB per GPU, over the 80 GB limit. ZeRO-1 brings it to 38.5 GB, ZeRO-2 to 26.2 GB and ZeRO-3 to 14 GB. ZeRO-2 leaves over 50 GB for activations and costs no more communication than DDP, so it&#x27;s the natural pick. In FSDP terms that&#x27;s SHARD_GRAD_OP.</p><p>Tensor parallelism isn&#x27;t needed at this size. It would add per-layer traffic for no memory benefit.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/sync-cost.png" alt="Gradient sync cost" width="2400" height="1032" loading="lazy" decoding="async"></div><figcaption><p>Next, check that the gradient sync won&#x27;t dominate.</p><p>Each step syncs 14 GB of BF16 gradients. With ring collectives, each GPU sends about 2 × 7/8 × 14 GB ≈ 24.5 GB. Over NVLink that takes tens of milliseconds, small next to a step that processes millions of tokens, and buckets overlap most of it with backward.</p><p>On one node, communication isn&#x27;t the bottleneck. Across many nodes it would be, and the plan would change.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="time-and-checks" aria-labelledby="time-and-checks-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="time-and-checks-h">Time and checks</h2></div>
+  <figure class="fig"><div class="card"><img src="images/time.png" alt="How long will it take" width="2400" height="792" loading="lazy" decoding="async"></div><figcaption><p>The 6ND rule from Track 0 gives the wall-clock time.</p><p>Training 7B parameters on 140B tokens (20 per parameter) takes about 6 × 7e9 × 1.4e11 ≈ 5.9e21 FLOPs. Eight A100s at 40% of their 312 TFLOP/s peak deliver about 1e15 FLOP/s, so it takes about 68 days. Eight H100s at 40% of 989 take about 22 days.</p><p>If that&#x27;s too long, the next step is more nodes. Then data parallelism crosses InfiniBand, and hierarchical collectives and overlap start to matter.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/checklist.png" alt="Before launching" width="2400" height="1096" loading="lazy" decoding="async"></div><figcaption><p>Four cheap tests before the long run prevent most expensive failures.</p><p>Overfit one batch on a single GPU to prove the code learns. Run on two GPUs and compare weight checksums to prove the copies stay identical. Profile a few steps on all eight to check that communication overlaps backward. Then save a checkpoint, kill the job and resume, and confirm the loss continues where it left off.</p><p>Each takes minutes. Skipping them is how weeks of GPU time get wasted.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>7B at 16 bytes per parameter is 112 GB: DDP doesn&#x27;t fit on 80 GB GPUs.</li><li>ZeRO-2 over 8 GPUs needs about 26 GB per GPU and no extra traffic.</li><li>Each step syncs 14 GB of BF16 gradients, mostly hidden behind backward.</li><li>140B tokens: about 68 days on 8 A100s, about 22 on 8 H100s, at 40% utilization.</li><li>Overfit a batch, compare checksums, profile, and test a resume before launching.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../20-debugging-distributed-hell/"><span class="note-num">&larr; Part 20</span><span class="note-title">debugging distributed</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../../"><span class="note-num">Done &rarr;</span><span class="note-title">Back to the series</span><span class="note-cta">See all levels</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

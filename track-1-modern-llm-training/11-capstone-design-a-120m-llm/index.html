@@ -55,7 +55,7 @@
   <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>12 layers, width 768, 12 query / 4 KV heads, FFN 3,072, 32K vocab: about 100M parameters.</li><li>At this size the vocabulary is about a quarter of the parameters. Keep it at 32K.</li><li>GQA cuts the serving cache from about 75 MB to 25 MB per 2K-token sequence.</li><li>6 × 120M × 2.4B ≈ 1.7e18 FLOPs, about 3.8 hours on one A100 at 40% utilization.</li><li>Overfit one batch before the long run, and clip gradients at 1.0.</li></ul></div></section>
   <nav class="wrap pager" aria-label="More parts">
 <div><a class="note note--blue" style="--r:-1.5deg" href="../10-mixture-of-experts/"><span class="note-num">&larr; Part 10</span><span class="note-title">mixture of experts</span></a></div>
-<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../../"><span class="note-num">Done &rarr;</span><span class="note-title">Back to the series</span><span class="note-cta">See all levels</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../../track-2-distributed-training/01-the-single-gpu-wall/"><span class="note-num">Level 2, Part 1 &rarr;</span><span class="note-title">the single-GPU wall</span><span class="note-cta">Read it</span></a></div>
 </nav>
   <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
 </main>

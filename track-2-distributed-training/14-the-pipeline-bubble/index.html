@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Pipeline Bubble | Track 2: Distributed Training</title>
+<meta name="description" content="GPipe, 1F1B and interleaved schedules: how each trades idle time, memory and communication. Part 14 of 21 in Track 2: Distributed Training, my illustrated notes on AI topics.">
+<meta property="og:title" content="The Pipeline Bubble">
+<meta property="og:description" content="GPipe, 1F1B and interleaved schedules: how each trades idle time, memory and communication.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-2-distributed-training/14-the-pipeline-bubble/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 2: Distributed Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-2-distributed-training/14-the-pipeline-bubble">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 2: Distributed Training · Part 14 of 21</p>
+    <h1>The Pipeline Bubble</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">GPipe, 1F1B and interleaved schedules: how each trades idle time, memory and communication.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-single-gpu-wall/">1. the single-GPU wall</a></li><li><a href="../02-memory-anatomy-of-training/">2. memory anatomy</a></li><li><a href="../03-the-parallelism-zoo/">3. the parallelism zoo</a></li><li><a href="../04-allreduce-deep-dive/">4. AllReduce</a></li><li><a href="../05-allgather-and-reducescatter/">5. AllGather and ReduceScatter</a></li><li><a href="../06-bandwidth-vs-latency/">6. bandwidth vs latency</a></li><li><a href="../07-communication-overlap/">7. communication overlap</a></li><li><a href="../08-ddp-from-scratch/">8. DDP from scratch</a></li><li><a href="../09-gradient-synchronization/">9. gradient sync</a></li><li><a href="../10-fsdp-sharding-everything/">10. FSDP</a></li><li><a href="../11-tensor-parallelism-basics/">11. tensor parallelism</a></li><li><a href="../12-tp-for-attention/">12. TP for attention</a></li><li><a href="../13-pipeline-parallelism/">13. pipeline parallelism</a></li><li><span aria-current="page">14. the pipeline bubble</span></li><li><a href="../15-3d-parallelism-design/">15. 3D parallelism</a></li><li><a href="../16-deepspeed-zero-stages/">16. ZeRO stages</a></li><li><a href="../17-megatron-lm-patterns/">17. Megatron-LM</a></li><li><a href="../18-memory-optimization-stack/">18. memory optimization stack</a></li><li><a href="../19-fault-tolerance-and-elastic-training/">19. fault tolerance</a></li><li><a href="../20-debugging-distributed-hell/">20. debugging distributed</a></li><li><a href="../21-capstone-simulate-7b-training/">21. capstone: 7B training</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Every pipeline wastes time filling and draining. GPipe and 1F1B waste the same share, (P − 1) ÷ (M + P − 1), but 1F1B holds far fewer activations. Interleaving cuts the waste by about V more, at the cost of more messages.</p></div></section>
+<section class="wrap chapter" id="three-schedules" aria-labelledby="three-schedules-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="three-schedules-h">Three schedules</h2></div>
+  <figure class="fig"><div class="card"><img src="images/gpipe.png" alt="GPipe: all forwards, then all backwards" width="2400" height="948" loading="lazy" decoding="async"></div><figcaption><p>GPipe, the simplest schedule, runs every forward first and every backward after.</p><p>It&#x27;s easy to get right, and its idle share is (P − 1) ÷ (M + P − 1), 27% here. The cost is memory. Before the first backward starts, every stage is holding activations for all 8 micro-batches.</p><p>Memory grows with the number of micro-batches, which is the very number you want to raise to shrink the bubble.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/one-f-one-b.png" alt="1F1B: alternate as soon as possible" width="2400" height="948" loading="lazy" decoding="async"></div><figcaption><p>1F1B starts each micro-batch&#x27;s backward as early as possible, alternating one forward and one backward.</p><p>Each stage does a few forwards to fill the pipe, then alternates: one forward, one backward. Because backwards start early, activations are freed early. A stage never holds more than P micro-batches&#x27; activations, instead of M.</p><p>The idle share is the same as GPipe&#x27;s, 27% here. Memory drops by a factor of M ÷ P, which is why Megatron-LM and DeepSpeed use 1F1B by default.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/interleaved.png" alt="Interleaved 1F1B" width="2400" height="948" loading="lazy" decoding="async"></div><figcaption><p>Interleaving gives each GPU several small chunks of layers instead of one big block.</p><p>With V chunks per GPU, the pipe fills V times faster, and the idle share becomes (P − 1) ÷ (M × V + P − 1). For 4 GPUs and 8 micro-batches, that&#x27;s 16% with V = 2 and 9% with V = 4.</p><p>The cost is more communication, because activations cross between GPUs V times as often.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="choosing" aria-labelledby="choosing-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="choosing-h">Choosing</h2></div>
+  <figure class="fig"><div class="card"><img src="images/schedule-table.png" alt="Comparing schedules" width="2400" height="860" loading="lazy" decoding="async"></div><figcaption><p>Each schedule trades idle time, memory and communication differently.</p><p>GPipe and 1F1B have the same bubble, but 1F1B holds P micro-batches of activations instead of M. Interleaving shrinks the bubble by about V but multiplies the messages between stages.</p><p>A sensible default is 1F1B with M at least 4 × P. Add interleaving when the bubble is still large and the links between stages are fast.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/bubble-cost.png" alt="What the bubble costs" width="2400" height="1032" loading="lazy" decoding="async"></div><figcaption><p>On a large run, the bubble is a big line in the budget.</p><p>With 16 stages and 64 micro-batches, about 19% of every GPU&#x27;s time is idle. Over 1,024 GPUs for 30 days, that&#x27;s about 5,833 GPU-days of nothing. Interleaving with V = 2 cuts the idle share to about 10%, saving roughly 2,611 GPU-days.</p><p>That&#x27;s why labs put real effort into pipeline schedules.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>GPipe: all forwards, then all backwards. Holds M micro-batches&#x27; activations.</li><li>1F1B: same bubble, but holds only P micro-batches&#x27; activations.</li><li>Interleaved 1F1B: bubble (P − 1) ÷ (M × V + P − 1), V× more messages.</li><li>Default: 1F1B with M ≥ 4 × P.</li><li>On big runs the bubble is thousands of GPU-days, so schedules matter.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../13-pipeline-parallelism/"><span class="note-num">&larr; Part 13</span><span class="note-title">pipeline parallelism</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../15-3d-parallelism-design/"><span class="note-num">Part 15 &rarr;</span><span class="note-title">3D parallelism</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

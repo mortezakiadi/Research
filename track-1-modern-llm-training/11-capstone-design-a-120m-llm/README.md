@@ -124,4 +124,4 @@ Estimate first, then build, and keep a list of predicted failures with their che
 
 ---
 
-**Previous:** [Part 10: Mixture of Experts](../10-mixture-of-experts/README.md) · [All parts](../README.md)
+**Previous:** [Part 10: Mixture of Experts](../10-mixture-of-experts/README.md) · **Next:** [Level 2, Part 1: The Single-GPU Wall](../../track-2-distributed-training/01-the-single-gpu-wall/README.md) · [All parts](../README.md)

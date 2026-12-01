@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My AI research | Morteza Kiadi</title>
-<meta name="description" content="My illustrated notes on AI topics: memory, precision, optimizers, scaling, attention, KV cache, tokenization, data and architecture. 20 parts, 174 original diagrams.">
+<meta name="description" content="My illustrated notes on AI topics: memory, precision, optimizers, scaling, attention, KV cache, tokenization, data, architecture and distributed training. 41 parts, 273 original diagrams.">
 <meta property="og:title" content="My AI research">
 <meta property="og:description" content="Picture-led guides on how large language models are trained and served.">
 <meta property="og:type" content="website">
@@ -32,7 +32,7 @@
       <h1><span>My AI</span><span>research</span></h1>
       <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
       <p class="lede">Most training failures are a number you could have worked out first.</p>
-      <p class="bio">Short guides on the ideas research engineers use every day: where memory goes, why numbers break, how optimizers move, and how attention, the KV cache, tokens and data shape a language model. Every idea is a picture first, with a plain explanation and the arithmetic under it.</p>
+      <p class="bio">Short guides on the ideas research engineers use every day: where memory goes, why numbers break, how optimizers move, how attention, the KV cache, tokens and data shape a language model, and how training is split across many GPUs. Every idea is a picture first, with a plain explanation and the arithmetic under it.</p>
       <div class="actions">
         <a class="btn btn--solid" href="track-0-foundations/">Start with Level 0</a>
         <a class="btn" href="https://github.com/mortezakiadi/Research">See the repo</a>
@@ -84,6 +84,15 @@
           <span class="note-body">Attention, the KV cache, prefill and decode, long context, RoPE, tokens, data, GQA, MoE and a 120M capstone.</span>
           <span class="note-tags">11 parts, 92 diagrams</span>
           <span class="note-cta">Open Level 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1deg" href="#track-2-distributed-training">
+          <span class="note-num">Level 2</span>
+          <span class="note-title">Distributed Training</span>
+          <span class="note-body">Memory, collectives, DDP and FSDP, tensor and pipeline parallelism, ZeRO, Megatron, failures and a 7B capstone.</span>
+          <span class="note-tags">21 parts, 99 diagrams</span>
+          <span class="note-cta">Open Level 2</span>
         </a>
       </li>
       <li>
@@ -289,6 +298,203 @@
           <span class="note-body">Parameter counting, vocab share, KV cache, the 6ND time estimate, a NaN diagnosis, and trade-offs.</span>
           <span class="note-tags">11 diagrams</span>
           <span class="note-cta">Read Part 11</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section class="wrap wall" id="track-2-distributed-training" aria-labelledby="track-2-distributed-training-title">
+    <div class="wall-head">
+      <h2 id="track-2-distributed-training-title">Track 2: Distributed Training</h2>
+      <p>How to split training across many GPUs when one is no longer enough.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-2deg" href="track-2-distributed-training/01-the-single-gpu-wall/">
+          <span class="note-num">Part 1</span>
+          <span class="note-title">The single-GPU wall</span>
+          <span class="note-body">The four memory pools, 16 bytes per parameter, where the wall sits, and reading an OOM.</span>
+          <span class="note-tags">6 diagrams</span>
+          <span class="note-cta">Read Part 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="track-2-distributed-training/02-memory-anatomy-of-training/">
+          <span class="note-num">Part 2</span>
+          <span class="note-title">Memory anatomy</span>
+          <span class="note-body">Parameters, gradients, optimizer state and activations: what each costs and how to shrink it.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="track-2-distributed-training/03-the-parallelism-zoo/">
+          <span class="note-num">Part 3</span>
+          <span class="note-title">The parallelism zoo</span>
+          <span class="note-body">Data, tensor and pipeline parallelism compared, a decision tree, and 70B on 64 GPUs.</span>
+          <span class="note-tags">4 diagrams</span>
+          <span class="note-cta">Read Part 3</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="track-2-distributed-training/04-allreduce-deep-dive/">
+          <span class="note-num">Part 4</span>
+          <span class="note-title">AllReduce</span>
+          <span class="note-body">What AllReduce does, the ring algorithm and its cost, trees, and hierarchical schemes.</span>
+          <span class="note-tags">6 diagrams</span>
+          <span class="note-cta">Read Part 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="track-2-distributed-training/05-allgather-and-reducescatter/">
+          <span class="note-num">Part 5</span>
+          <span class="note-title">AllGather and ReduceScatter</span>
+          <span class="note-body">AllGather, ReduceScatter, why they make an AllReduce, their cost, and FSDP&#x27;s rhythm.</span>
+          <span class="note-tags">4 diagrams</span>
+          <span class="note-cta">Read Part 5</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:1deg" href="track-2-distributed-training/06-bandwidth-vs-latency/">
+          <span class="note-num">Part 6</span>
+          <span class="note-title">Bandwidth vs latency</span>
+          <span class="note-body">The latency + bandwidth model, cluster links, gradient buckets, and hierarchy.</span>
+          <span class="note-tags">4 diagrams</span>
+          <span class="note-cta">Read Part 6</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-2deg" href="track-2-distributed-training/07-communication-overlap/">
+          <span class="note-num">Part 7</span>
+          <span class="note-title">Communication overlap</span>
+          <span class="note-body">Overlapping AllReduce with backward, CUDA streams, bucket size, FSDP prefetch, and no_sync.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 7</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1.5deg" href="track-2-distributed-training/08-ddp-from-scratch/">
+          <span class="note-num">Part 8</span>
+          <span class="note-title">DDP from scratch</span>
+          <span class="note-body">DDP&#x27;s three phases, keeping copies identical, buckets and hooks, and failure modes.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 8</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-1deg" href="track-2-distributed-training/09-gradient-synchronization/">
+          <span class="note-num">Part 9</span>
+          <span class="note-title">Gradient sync</span>
+          <span class="note-body">Sync vs async, local SGD, compression, unused-parameter hangs, and mixed-precision syncing.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 9</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:2deg" href="track-2-distributed-training/10-fsdp-sharding-everything/">
+          <span class="note-num">Part 10</span>
+          <span class="note-title">FSDP</span>
+          <span class="note-body">DDP vs FSDP memory, one FSDP step, sharding strategies, traffic cost, and pitfalls.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1.5deg" href="track-2-distributed-training/11-tensor-parallelism-basics/">
+          <span class="note-num">Part 11</span>
+          <span class="note-title">Tensor parallelism</span>
+          <span class="note-body">Column and row splits, the column-then-row MLP pattern, per-layer traffic, and where TP belongs.</span>
+          <span class="note-tags">4 diagrams</span>
+          <span class="note-cta">Read Part 11</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1deg" href="track-2-distributed-training/12-tp-for-attention/">
+          <span class="note-num">Part 12</span>
+          <span class="note-title">TP for attention</span>
+          <span class="note-body">Splitting heads, one AllReduce per block, divisibility, and GQA with TP.</span>
+          <span class="note-tags">4 diagrams</span>
+          <span class="note-cta">Read Part 12</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-2deg" href="track-2-distributed-training/13-pipeline-parallelism/">
+          <span class="note-num">Part 13</span>
+          <span class="note-title">Pipeline parallelism</span>
+          <span class="note-body">Stages, the bubble with one batch, micro-batches, the bubble formula, and pitfalls.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 13</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1.5deg" href="track-2-distributed-training/14-the-pipeline-bubble/">
+          <span class="note-num">Part 14</span>
+          <span class="note-title">The pipeline bubble</span>
+          <span class="note-body">GPipe, 1F1B and interleaved 1F1B compared, with what the bubble costs on a big run.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 14</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1deg" href="track-2-distributed-training/15-3d-parallelism-design/">
+          <span class="note-num">Part 15</span>
+          <span class="note-title">3D parallelism</span>
+          <span class="note-body">Mapping TP, PP and DP to links, a 64-GPU layout, the rules, memory per GPU, and trade-offs.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 15</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:2deg" href="track-2-distributed-training/16-deepspeed-zero-stages/">
+          <span class="note-num">Part 16</span>
+          <span class="note-title">ZeRO stages</span>
+          <span class="note-body">ZeRO-1, 2 and 3: memory equations, the 7.5B example, traffic, and choosing a stage.</span>
+          <span class="note-tags">4 diagrams</span>
+          <span class="note-cta">Read Part 16</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-1.5deg" href="track-2-distributed-training/17-megatron-lm-patterns/">
+          <span class="note-num">Part 17</span>
+          <span class="note-title">Megatron-LM</span>
+          <span class="note-body">Megatron&#x27;s TP block, sequence parallelism, context parallelism, and selective recomputation.</span>
+          <span class="note-tags">4 diagrams</span>
+          <span class="note-cta">Read Part 17</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1deg" href="track-2-distributed-training/18-memory-optimization-stack/">
+          <span class="note-num">Part 18</span>
+          <span class="note-title">Memory optimization stack</span>
+          <span class="note-body">The order of the stack, what a layer stores, checkpointing math, offload cost, and clashes.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 18</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-2deg" href="track-2-distributed-training/19-fault-tolerance-and-elastic-training/">
+          <span class="note-num">Part 19</span>
+          <span class="note-title">Fault tolerance</span>
+          <span class="note-body">Failure odds, Young&#x27;s checkpoint interval, what a checkpoint holds, detection, and elastic training.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 19</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:1.5deg" href="track-2-distributed-training/20-debugging-distributed-hell/">
+          <span class="note-num">Part 20</span>
+          <span class="note-title">Debugging distributed</span>
+          <span class="note-body">Hangs, desync and slow scaling, with a checklist for each.</span>
+          <span class="note-tags">4 diagrams</span>
+          <span class="note-cta">Read Part 20</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1deg" href="track-2-distributed-training/21-capstone-simulate-7b-training/">
+          <span class="note-num">Part 21</span>
+          <span class="note-title">Capstone: 7B training</span>
+          <span class="note-body">Choosing ZeRO-2 for 7B on 8 GPUs, sync cost, training time, and pre-launch checks.</span>
+          <span class="note-tags">5 diagrams</span>
+          <span class="note-cta">Read Part 21</span>
         </a>
       </li>
     </ul>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Parallelism Design | Track 2: Distributed Training</title>
+<meta name="description" content="How to combine data, tensor and pipeline parallelism, and map each to the right part of the hardware. Part 15 of 21 in Track 2: Distributed Training, my illustrated notes on AI topics.">
+<meta property="og:title" content="3D Parallelism Design">
+<meta property="og:description" content="How to combine data, tensor and pipeline parallelism, and map each to the right part of the hardware.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-2-distributed-training/15-3d-parallelism-design/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 2: Distributed Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-2-distributed-training/15-3d-parallelism-design">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 2: Distributed Training · Part 15 of 21</p>
+    <h1>3D Parallelism Design</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How to combine data, tensor and pipeline parallelism, and map each to the right part of the hardware.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-single-gpu-wall/">1. the single-GPU wall</a></li><li><a href="../02-memory-anatomy-of-training/">2. memory anatomy</a></li><li><a href="../03-the-parallelism-zoo/">3. the parallelism zoo</a></li><li><a href="../04-allreduce-deep-dive/">4. AllReduce</a></li><li><a href="../05-allgather-and-reducescatter/">5. AllGather and ReduceScatter</a></li><li><a href="../06-bandwidth-vs-latency/">6. bandwidth vs latency</a></li><li><a href="../07-communication-overlap/">7. communication overlap</a></li><li><a href="../08-ddp-from-scratch/">8. DDP from scratch</a></li><li><a href="../09-gradient-synchronization/">9. gradient sync</a></li><li><a href="../10-fsdp-sharding-everything/">10. FSDP</a></li><li><a href="../11-tensor-parallelism-basics/">11. tensor parallelism</a></li><li><a href="../12-tp-for-attention/">12. TP for attention</a></li><li><a href="../13-pipeline-parallelism/">13. pipeline parallelism</a></li><li><a href="../14-the-pipeline-bubble/">14. the pipeline bubble</a></li><li><span aria-current="page">15. 3D parallelism</span></li><li><a href="../16-deepspeed-zero-stages/">16. ZeRO stages</a></li><li><a href="../17-megatron-lm-patterns/">17. Megatron-LM</a></li><li><a href="../18-memory-optimization-stack/">18. memory optimization stack</a></li><li><a href="../19-fault-tolerance-and-elastic-training/">19. fault tolerance</a></li><li><a href="../20-debugging-distributed-hell/">20. debugging distributed</a></li><li><a href="../21-capstone-simulate-7b-training/">21. capstone: 7B training</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Big runs use tensor parallelism inside each node, pipeline parallelism across nodes, and data parallelism over the rest. The three degrees must multiply to the GPU count, fit the head counts and fit in memory. After that it&#x27;s a trade between bubble, memory and throughput.</p></div></section>
+<section class="wrap chapter" id="map-parallelism-to-the-hardware" aria-labelledby="map-parallelism-to-the-hardware-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="map-parallelism-to-the-hardware-h">Map parallelism to the hardware</h2></div>
+  <figure class="fig"><div class="card"><img src="images/topology-rule.png" alt="Each kind of traffic on its link" width="2400" height="860" loading="lazy" decoding="async"></div><figcaption><p>3D parallelism combines all three, and the main rule is to put each kind of traffic on the link that can carry it.</p><p>Tensor parallelism talks every layer, so it goes on NVLink inside a node. Pipeline parallelism only sends activations between stages, so it can cross InfiniBand. Data parallelism syncs once per step and can overlap with backward, so it takes whatever links remain.</p><p>Getting this placement wrong, for example spreading a TP group across two nodes, can cost a large share of throughput.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/layout-64.png" alt="A 64-GPU layout" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Here is TP 8 × PP 4 × DP 2 laid out on 8 nodes.</p><p>Each node&#x27;s 8 GPUs form one tensor-parallel group and hold one pipeline stage. Four nodes in a column form one full pipeline, a complete copy of the model. The second set of four nodes is a second copy, and the two copies average gradients as a data-parallel pair.</p><p>Every GPU belongs to three groups at once: its TP group, its pipeline, and its DP group. Frameworks build all three before training starts.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="choosing-the-numbers" aria-labelledby="choosing-the-numbers-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="choosing-the-numbers-h">Choosing the numbers</h2></div>
+  <figure class="fig"><div class="card"><img src="images/constraints.png" alt="The hard rules" width="2400" height="1096" loading="lazy" decoding="async"></div><figcaption><p>A few hard rules narrow the choices quickly.</p><p>The three degrees must multiply to the GPU count. TP should not exceed the number of GPUs in a node. TP must divide the number of attention heads, and the KV heads if the model uses GQA. And the memory per GPU must fit, with room left for activations.</p><p>After that, it&#x27;s a trade between the pipeline bubble, tensor-parallel efficiency, and data-parallel throughput.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/memory-per-gpu.png" alt="Memory per GPU, worked out" width="2400" height="1032" loading="lazy" decoding="async"></div><figcaption><p>Work out the memory per GPU before picking a layout.</p><p>TP 8 and PP 4 split the 70B parameters 32 ways, about 2.19B per GPU. At 16 bytes per parameter that&#x27;s about 35 GB of training state. Sharding the optimizer state across the two data-parallel copies with ZeRO-1 brings it to about 22 GB.</p><p>That leaves room on an 80 GB GPU for activations, which the pipeline schedule and checkpointing control.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/trade-offs.png" alt="Moving one dial" width="2400" height="860" loading="lazy" decoding="async"></div><figcaption><p>Once the hard rules are met, each choice moves memory, idle time and throughput against each other.</p><p>More pipeline stages lower memory per GPU but grow the bubble and leave fewer data-parallel copies. More data-parallel copies raise throughput but need more memory per GPU. Pushing tensor parallelism past one node lowers memory but sends per-layer traffic over the slow network.</p><p>In practice teams start with TP = GPUs per node, the smallest PP that fits, and DP for the rest, then measure.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>TP on NVLink, PP across nodes, DP over whatever is left.</li><li>TP × PP × DP must equal the GPU count.</li><li>TP ≤ GPUs per node, and TP must divide the head count.</li><li>70B with TP 8 × PP 4: about 2.2B parameters per GPU, about 22 GB with ZeRO-1 over DP 2.</li><li>Start with TP = node size, the smallest PP that fits, and DP for the rest.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../14-the-pipeline-bubble/"><span class="note-num">&larr; Part 14</span><span class="note-title">the pipeline bubble</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../16-deepspeed-zero-stages/"><span class="note-num">Part 16 &rarr;</span><span class="note-title">ZeRO stages</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

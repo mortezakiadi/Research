@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AllReduce Deep Dive | Track 2: Distributed Training</title>
+<meta name="description" content="How AllReduce adds up gradients across GPUs, why the ring scales, and when trees and hierarchies win. Part 4 of 21 in Track 2: Distributed Training, my illustrated notes on AI topics.">
+<meta property="og:title" content="AllReduce Deep Dive">
+<meta property="og:description" content="How AllReduce adds up gradients across GPUs, why the ring scales, and when trees and hierarchies win.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-2-distributed-training/04-allreduce-deep-dive/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 2: Distributed Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-2-distributed-training/04-allreduce-deep-dive">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 2: Distributed Training · Part 4 of 21</p>
+    <h1>AllReduce Deep Dive</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How AllReduce adds up gradients across GPUs, why the ring scales, and when trees and hierarchies win.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-single-gpu-wall/">1. the single-GPU wall</a></li><li><a href="../02-memory-anatomy-of-training/">2. memory anatomy</a></li><li><a href="../03-the-parallelism-zoo/">3. the parallelism zoo</a></li><li><span aria-current="page">4. AllReduce</span></li><li><a href="../05-allgather-and-reducescatter/">5. AllGather and ReduceScatter</a></li><li><a href="../06-bandwidth-vs-latency/">6. bandwidth vs latency</a></li><li><a href="../07-communication-overlap/">7. communication overlap</a></li><li><a href="../08-ddp-from-scratch/">8. DDP from scratch</a></li><li><a href="../09-gradient-synchronization/">9. gradient sync</a></li><li><a href="../10-fsdp-sharding-everything/">10. FSDP</a></li><li><a href="../11-tensor-parallelism-basics/">11. tensor parallelism</a></li><li><a href="../12-tp-for-attention/">12. TP for attention</a></li><li><a href="../13-pipeline-parallelism/">13. pipeline parallelism</a></li><li><a href="../14-the-pipeline-bubble/">14. the pipeline bubble</a></li><li><a href="../15-3d-parallelism-design/">15. 3D parallelism</a></li><li><a href="../16-deepspeed-zero-stages/">16. ZeRO stages</a></li><li><a href="../17-megatron-lm-patterns/">17. Megatron-LM</a></li><li><a href="../18-memory-optimization-stack/">18. memory optimization stack</a></li><li><a href="../19-fault-tolerance-and-elastic-training/">19. fault tolerance</a></li><li><a href="../20-debugging-distributed-hell/">20. debugging distributed</a></li><li><a href="../21-capstone-simulate-7b-training/">21. capstone: 7B training</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>AllReduce gives every GPU the sum of everyone&#x27;s gradients. A ring does it by passing chunks to neighbours, so each GPU sends just under twice the data no matter how many GPUs there are. At huge scale the ring&#x27;s many steps add delay, so trees and hierarchies take over.</p></div></section>
+<section class="wrap chapter" id="the-operation" aria-labelledby="the-operation-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="the-operation-h">The operation</h2></div>
+  <figure class="fig"><div class="card"><img src="images/what-allreduce-does.png" alt="What AllReduce does" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>AllReduce takes a vector from every GPU, adds them up, and gives the total back to every GPU.</p><p>Here four GPUs hold [1,2,3], [4,5,6], [7,8,9] and [10,11,12]. After AllReduce, every GPU holds [22,26,30]. In data-parallel training, the vectors are gradients, and averaging them keeps every copy of the model identical.</p><p>It&#x27;s the one collective every distributed training job uses, so how fast it runs matters a lot.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/naive-vs-ring.png" alt="Naive vs ring AllReduce" width="2400" height="792" loading="lazy" decoding="async"></div><figcaption><p>The simplest way, sending everything to one GPU, adding there and sending it back, makes that one GPU the bottleneck.</p><p>With 32 GPUs and 1 GB each, GPU 0 must receive 31 GB and send 31 GB. At 400 GB/s that&#x27;s about 155 ms. A ring AllReduce spreads the work so every link carries the same small amount, and takes about 4.8 ms.</p><p>The naive version gets slower as you add GPUs. The ring version barely changes.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="the-ring" aria-labelledby="the-ring-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="the-ring-h">The ring</h2></div>
+  <figure class="fig"><div class="card"><img src="images/ring-steps.png" alt="How the ring works" width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>In a ring, each GPU only sends to the next GPU and receives from the previous one, and every link is busy at once.</p><p>Each GPU cuts its vector into N chunks. In the first phase, chunks travel around the ring and get added along the way. After N − 1 steps, each GPU holds the complete sum for one chunk. In the second phase, those finished chunks travel around the ring again, so after N − 1 more steps every GPU has every total.</p><p>Nothing waits on a single busy GPU, because sending, receiving and adding happen on every link at the same time.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/ring-cost.png" alt="The ring&#x27;s cost" width="2400" height="1032" loading="lazy" decoding="async"></div><figcaption><p>The ring&#x27;s bandwidth cost is almost independent of the number of GPUs.</p><p>Each GPU sends 2 × (N − 1) ÷ N times the vector size in total. For 8 GPUs that&#x27;s 1.75 times the size. For 64 it&#x27;s 1.97. It never exceeds twice the size, however many GPUs you add, which is the best any AllReduce can do.</p><p>The catch is the number of steps: 2 × (N − 1). Each step has a fixed start-up delay, so at very large N those delays add up.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="at-large-scale" aria-labelledby="at-large-scale-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="at-large-scale-h">At large scale</h2></div>
+  <figure class="fig"><div class="card"><img src="images/ring-vs-tree.png" alt="Ring vs tree" width="2400" height="792" loading="lazy" decoding="async"></div><figcaption><p>At thousands of GPUs, the ring&#x27;s step count starts to hurt. A tree uses far fewer steps.</p><p>A ring over 1,024 GPUs takes 2,046 steps. At 5 µs of fixed delay per step, that&#x27;s about 10 ms of pure waiting before counting any data. A binary tree needs only about 2 × log₂(1,024) = 20 steps, about 0.1 ms.</p><p>Trees move more data per step, so they lose on large messages. Communication libraries such as NCCL switch between ring and tree depending on message size and GPU count.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/hierarchical.png" alt="Hierarchical AllReduce" width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Real clusters have two speeds of link: very fast inside a machine and slower between machines. Hierarchical AllReduce uses that.</p><p>First the 8 GPUs inside each node reduce together over NVLink. Then the nodes exchange their partial results over InfiniBand, carrying far less data than a flat ring would push across it. Finally each node shares the result internally.</p><p>The slow network carries only what has to cross it.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>AllReduce gives every GPU the sum of everyone&#x27;s vectors.</li><li>Sending everything to one GPU makes it the bottleneck.</li><li>A ring sends 2 × (N − 1) ÷ N × size per GPU: never more than twice the data.</li><li>Rings need 2 × (N − 1) steps. Trees need about 2 × log₂ N, which wins at large scale.</li><li>Hierarchical AllReduce keeps most traffic on fast in-node links.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../03-the-parallelism-zoo/"><span class="note-num">&larr; Part 3</span><span class="note-title">the parallelism zoo</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../05-allgather-and-reducescatter/"><span class="note-num">Part 5 &rarr;</span><span class="note-title">AllGather and ReduceScatter</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

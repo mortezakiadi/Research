@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TP for Attention | Track 2: Distributed Training</title>
+<meta name="description" content="Why attention heads split cleanly across GPUs, and the divisibility rules that come with it. Part 12 of 21 in Track 2: Distributed Training, my illustrated notes on AI topics.">
+<meta property="og:title" content="TP for Attention">
+<meta property="og:description" content="Why attention heads split cleanly across GPUs, and the divisibility rules that come with it.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-2-distributed-training/12-tp-for-attention/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 2: Distributed Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-2-distributed-training/12-tp-for-attention">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 2: Distributed Training · Part 12 of 21</p>
+    <h1>TP for Attention</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why attention heads split cleanly across GPUs, and the divisibility rules that come with it.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-single-gpu-wall/">1. the single-GPU wall</a></li><li><a href="../02-memory-anatomy-of-training/">2. memory anatomy</a></li><li><a href="../03-the-parallelism-zoo/">3. the parallelism zoo</a></li><li><a href="../04-allreduce-deep-dive/">4. AllReduce</a></li><li><a href="../05-allgather-and-reducescatter/">5. AllGather and ReduceScatter</a></li><li><a href="../06-bandwidth-vs-latency/">6. bandwidth vs latency</a></li><li><a href="../07-communication-overlap/">7. communication overlap</a></li><li><a href="../08-ddp-from-scratch/">8. DDP from scratch</a></li><li><a href="../09-gradient-synchronization/">9. gradient sync</a></li><li><a href="../10-fsdp-sharding-everything/">10. FSDP</a></li><li><a href="../11-tensor-parallelism-basics/">11. tensor parallelism</a></li><li><span aria-current="page">12. TP for attention</span></li><li><a href="../13-pipeline-parallelism/">13. pipeline parallelism</a></li><li><a href="../14-the-pipeline-bubble/">14. the pipeline bubble</a></li><li><a href="../15-3d-parallelism-design/">15. 3D parallelism</a></li><li><a href="../16-deepspeed-zero-stages/">16. ZeRO stages</a></li><li><a href="../17-megatron-lm-patterns/">17. Megatron-LM</a></li><li><a href="../18-memory-optimization-stack/">18. memory optimization stack</a></li><li><a href="../19-fault-tolerance-and-elastic-training/">19. fault tolerance</a></li><li><a href="../20-debugging-distributed-hell/">20. debugging distributed</a></li><li><a href="../21-capstone-simulate-7b-training/">21. capstone: 7B training</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Attention heads are independent, so each GPU can own a group of heads and compute them without talking. Only the output projection needs an AllReduce. The TP degree must divide both the query heads and, with GQA, the KV heads.</p></div></section>
+<section class="wrap chapter" id="heads-split-naturally" aria-labelledby="heads-split-naturally-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="heads-split-naturally-h">Heads split naturally</h2></div>
+  <figure class="fig"><div class="card"><img src="images/heads-per-gpu.png" alt="Heads split across GPUs" width="2400" height="920" loading="lazy" decoding="async"></div><figcaption><p>Attention heads don&#x27;t talk to each other, so they split across GPUs with no communication in the middle.</p><p>With 32 heads and tensor parallelism of 8, each GPU handles 4 heads. The query, key and value projections are split by columns, so each GPU computes Q, K and V only for its own heads. Each GPU then runs full attention on those heads with no communication.</p><p>Only the output projection, split by rows, needs an AllReduce at the end to add the GPUs&#x27; partial outputs.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/attention-flow.png" alt="One AllReduce per attention block" width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Attention needs the same single AllReduce as the MLP.</p><p>The input arrives already complete on every GPU, because the previous block ended with an AllReduce. So no gather is needed before Q, K and V. Each GPU&#x27;s attention output is exactly the slice its row-split output projection needs. One AllReduce at the end produces the block&#x27;s output.</p><p>That gives the two-AllReduces-per-layer total from <a href="../11-tensor-parallelism-basics/">Part 11</a>: one after attention, one after the MLP.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="the-divisibility-rules" aria-labelledby="the-divisibility-rules-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="the-divisibility-rules-h">The divisibility rules</h2></div>
+  <figure class="fig"><div class="card"><img src="images/divisibility.png" alt="TP must divide the head count" width="2400" height="848" loading="lazy" decoding="async"></div><figcaption><p>Each GPU must get a whole number of heads, so the tensor-parallel degree must divide the number of heads.</p><p>With 32 heads, TP of 4 or 8 works: 8 or 4 heads per GPU. TP of 6 would give 5.33 heads per GPU, which isn&#x27;t possible. The same applies to the width of the MLP&#x27;s hidden layer, which must divide evenly too.</p><p>Model designers choose head counts that are powers of 2 partly so that common TP degrees fit.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/gqa-and-tp.png" alt="GQA and tensor parallelism" width="2400" height="860" loading="lazy" decoding="async"></div><figcaption><p>Grouped-query attention adds a second rule: the KV heads also have to split evenly.</p><p>With 64 query heads and 8 KV heads, TP of 8 gives each GPU 8 query heads and exactly 1 KV head. At TP 16, each GPU would need half a KV head, so each KV head is copied onto two GPUs. That works, but it uses extra memory and a little extra work.</p><p>Choosing a KV head count that matches the TP degree keeps things simple. Track 1&#x27;s <a href="../../track-1-modern-llm-training/09-grouped-query-attention/">GQA part</a> shows the same rule from the serving side.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Heads are independent, so each GPU can own a group of them.</li><li>Q, K, V split by columns; output projection by rows; one AllReduce.</li><li>Attention + MLP: two AllReduces per layer in forward.</li><li>TP must divide the head count. 32 heads: TP 4 or 8, not 6.</li><li>With GQA, TP should also divide the KV heads, or they get copied.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../11-tensor-parallelism-basics/"><span class="note-num">&larr; Part 11</span><span class="note-title">tensor parallelism</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../13-pipeline-parallelism/"><span class="note-num">Part 13 &rarr;</span><span class="note-title">pipeline parallelism</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

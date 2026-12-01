@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Parallelism Zoo | Track 2: Distributed Training</title>
+<meta name="description" content="Data, tensor and pipeline parallelism: what each one splits, what it costs, and when to use it. Part 3 of 21 in Track 2: Distributed Training, my illustrated notes on AI topics.">
+<meta property="og:title" content="The Parallelism Zoo">
+<meta property="og:description" content="Data, tensor and pipeline parallelism: what each one splits, what it costs, and when to use it.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-2-distributed-training/03-the-parallelism-zoo/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 2: Distributed Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-2-distributed-training/03-the-parallelism-zoo">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 2: Distributed Training · Part 3 of 21</p>
+    <h1>The Parallelism Zoo</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Data, tensor and pipeline parallelism: what each one splits, what it costs, and when to use it.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-single-gpu-wall/">1. the single-GPU wall</a></li><li><a href="../02-memory-anatomy-of-training/">2. memory anatomy</a></li><li><span aria-current="page">3. the parallelism zoo</span></li><li><a href="../04-allreduce-deep-dive/">4. AllReduce</a></li><li><a href="../05-allgather-and-reducescatter/">5. AllGather and ReduceScatter</a></li><li><a href="../06-bandwidth-vs-latency/">6. bandwidth vs latency</a></li><li><a href="../07-communication-overlap/">7. communication overlap</a></li><li><a href="../08-ddp-from-scratch/">8. DDP from scratch</a></li><li><a href="../09-gradient-synchronization/">9. gradient sync</a></li><li><a href="../10-fsdp-sharding-everything/">10. FSDP</a></li><li><a href="../11-tensor-parallelism-basics/">11. tensor parallelism</a></li><li><a href="../12-tp-for-attention/">12. TP for attention</a></li><li><a href="../13-pipeline-parallelism/">13. pipeline parallelism</a></li><li><a href="../14-the-pipeline-bubble/">14. the pipeline bubble</a></li><li><a href="../15-3d-parallelism-design/">15. 3D parallelism</a></li><li><a href="../16-deepspeed-zero-stages/">16. ZeRO stages</a></li><li><a href="../17-megatron-lm-patterns/">17. Megatron-LM</a></li><li><a href="../18-memory-optimization-stack/">18. memory optimization stack</a></li><li><a href="../19-fault-tolerance-and-elastic-training/">19. fault tolerance</a></li><li><a href="../20-debugging-distributed-hell/">20. debugging distributed</a></li><li><a href="../21-capstone-simulate-7b-training/">21. capstone: 7B training</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>Data parallelism copies the model and splits the batch. Tensor parallelism splits each layer. Pipeline parallelism splits the stack of layers. Each one costs a different kind of communication, so each belongs on a different level of the network.</p></div></section>
+<section class="wrap chapter" id="three-ways-to-split" aria-labelledby="three-ways-to-split-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="three-ways-to-split-h">Three ways to split</h2></div>
+  <figure class="fig"><div class="card"><img src="images/three-strategies.png" alt="Three ways to split training" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>There are three basic ways to split training across GPUs. They solve different problems, and big models use all three.</p><p><strong>Data parallelism</strong> gives every GPU a full copy of the model and a different slice of the batch, then averages the gradients. It speeds training up but doesn&#x27;t save memory. <strong>Tensor parallelism</strong> splits each layer&#x27;s weight matrices across GPUs, saving memory but needing communication inside every layer. <strong>Pipeline parallelism</strong> gives each GPU a block of layers. It saves memory but leaves some GPUs idle while the pipeline fills and drains.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/decision-tree.png" alt="Choosing a strategy" width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Pick the simplest option that fits, then add more only when you have to.</p><p>If the model fits on one GPU, use data parallelism. If it almost fits, shard the optimizer state and gradients with ZeRO or FSDP. If it needs a whole node, add tensor parallelism inside the node, where links are fast. If it needs several nodes, add pipeline parallelism across them.</p><p>Every extra kind of parallelism adds communication and complexity. Only add it when memory or speed demands it.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="how-they-compare" aria-labelledby="how-they-compare-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="how-they-compare-h">How they compare</h2></div>
+  <figure class="fig"><div class="card"><img src="images/compare-table.png" alt="Comparing the three" width="2400" height="1100" loading="lazy" decoding="async"></div><figcaption><p>The table shows why each strategy lives at a particular level of the hardware.</p><p>Tensor parallelism talks inside every layer, so it only works well over very fast links like NVLink inside one machine. Pipeline parallelism only sends activations at the boundaries between stages, so it tolerates the slower network between machines. Data parallelism syncs gradients once per step and works almost anywhere.</p><p>That gives the usual layout: tensor parallel inside a node, pipeline parallel across nodes, data parallel over everything.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/seventy-b-options.png" alt="70B on 64 GPUs" width="2400" height="980" loading="lazy" decoding="async"></div><figcaption><p>The same 64 GPUs can be arranged in very different ways.</p><p>Data parallelism alone puts all 140 GB of weights on every GPU, which doesn&#x27;t fit. Tensor parallelism over all 64 GPUs crosses the slow network in every layer. Pipeline parallelism over 64 stages leaves most GPUs idle much of the time.</p><p>Mixing them, with tensor parallel 8 inside each node, pipeline parallel 4 across nodes and data parallel 2, puts 4.4 GB of weights on each GPU and keeps each kind of traffic on the link it suits. <a href="../15-3d-parallelism-design/">Part 15</a> works this out in full.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Data parallel: full copies, split the batch, average gradients.</li><li>Tensor parallel: split each layer&#x27;s matrices. Needs NVLink-class links.</li><li>Pipeline parallel: split layers into stages. Costs idle bubble time.</li><li>Use the simplest strategy that fits. Add more only when forced.</li><li>Typical layout: TP inside a node, PP across nodes, DP over everything.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../02-memory-anatomy-of-training/"><span class="note-num">&larr; Part 2</span><span class="note-title">memory anatomy</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../04-allreduce-deep-dive/"><span class="note-num">Part 4 &rarr;</span><span class="note-title">AllReduce</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

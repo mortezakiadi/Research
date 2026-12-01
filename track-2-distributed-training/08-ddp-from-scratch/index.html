@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDP from Scratch | Track 2: Distributed Training</title>
+<meta name="description" content="How data-parallel training keeps every copy identical, and how buckets and hooks hide the gradient sync. Part 8 of 21 in Track 2: Distributed Training, my illustrated notes on AI topics.">
+<meta property="og:title" content="DDP from Scratch">
+<meta property="og:description" content="How data-parallel training keeps every copy identical, and how buckets and hooks hide the gradient sync.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-2-distributed-training/08-ddp-from-scratch/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 2: Distributed Training</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-2-distributed-training/08-ddp-from-scratch">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 2: Distributed Training · Part 8 of 21</p>
+    <h1>DDP from Scratch</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How data-parallel training keeps every copy identical, and how buckets and hooks hide the gradient sync.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-single-gpu-wall/">1. the single-GPU wall</a></li><li><a href="../02-memory-anatomy-of-training/">2. memory anatomy</a></li><li><a href="../03-the-parallelism-zoo/">3. the parallelism zoo</a></li><li><a href="../04-allreduce-deep-dive/">4. AllReduce</a></li><li><a href="../05-allgather-and-reducescatter/">5. AllGather and ReduceScatter</a></li><li><a href="../06-bandwidth-vs-latency/">6. bandwidth vs latency</a></li><li><a href="../07-communication-overlap/">7. communication overlap</a></li><li><span aria-current="page">8. DDP from scratch</span></li><li><a href="../09-gradient-synchronization/">9. gradient sync</a></li><li><a href="../10-fsdp-sharding-everything/">10. FSDP</a></li><li><a href="../11-tensor-parallelism-basics/">11. tensor parallelism</a></li><li><a href="../12-tp-for-attention/">12. TP for attention</a></li><li><a href="../13-pipeline-parallelism/">13. pipeline parallelism</a></li><li><a href="../14-the-pipeline-bubble/">14. the pipeline bubble</a></li><li><a href="../15-3d-parallelism-design/">15. 3D parallelism</a></li><li><a href="../16-deepspeed-zero-stages/">16. ZeRO stages</a></li><li><a href="../17-megatron-lm-patterns/">17. Megatron-LM</a></li><li><a href="../18-memory-optimization-stack/">18. memory optimization stack</a></li><li><a href="../19-fault-tolerance-and-elastic-training/">19. fault tolerance</a></li><li><a href="../20-debugging-distributed-hell/">20. debugging distributed</a></li><li><a href="../21-capstone-simulate-7b-training/">21. capstone: 7B training</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>DDP copies the model to every GPU, splits the batch, averages gradients with AllReduce and applies the same update everywhere. Hooks launch each bucket&#x27;s AllReduce as soon as its gradients are ready, so most of the sync hides behind backward.</p></div></section>
+<section class="wrap chapter" id="how-ddp-works" aria-labelledby="how-ddp-works-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="how-ddp-works-h">How DDP works</h2></div>
+  <figure class="fig"><div class="card"><img src="images/ddp-phases.png" alt="DDP in three phases" width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Distributed Data Parallel, or DDP, is simple to describe: copy the model, split the batch, average the gradients.</p><p>Each GPU runs forward and backward on its own slice of the batch. An AllReduce then averages the gradients, so every GPU ends up with the same gradient. Every GPU applies the same optimizer step, so the copies stay identical without ever sending weights.</p><p>Every GPU learns from everyone&#x27;s data, because the averaged gradient reflects the whole batch.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/same-start.png" alt="Copies must start identical" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>DDP only works if every copy starts identical and gets the same update.</p><p>At the start, DDP copies rank 0&#x27;s weights to every other GPU. After that, it only sends gradients. Because every GPU applies the same averaged gradient with the same optimizer, the weights stay equal step after step.</p><p>If anything breaks this, such as a different random seed for dropout masks that changes which parameters are used, the copies silently drift apart. <a href="../20-debugging-distributed-hell/">Part 20</a> shows how to catch that.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="making-it-fast" aria-labelledby="making-it-fast-h">
+  <div class="chapter-head"><span class="chapter-num">02</span><h2 id="making-it-fast-h">Making it fast</h2></div>
+  <figure class="fig"><div class="card"><img src="images/naive-vs-bucketed.png" alt="Naive vs bucketed DDP" width="2400" height="792" loading="lazy" decoding="async"></div><figcaption><p>The naive version waits for all of backward, then syncs everything. Real DDP syncs in buckets while backward is still running.</p><p>In this illustration, backward takes 100 ms, the gradient sync 80 ms and the optimizer 10 ms. Done in order, that&#x27;s 190 ms, and the GPU computes for only about half of it. With buckets that sync as soon as they fill, most of the 80 ms runs during backward, and the step drops to about 120 ms.</p><p>That&#x27;s the difference between DDP at 50% efficiency and DDP at 85% or more.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/hooks.png" alt="Hooks fire as gradients appear" width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>DDP knows when to send because it attaches a hook to every parameter.</p><p>When backward produces a parameter&#x27;s gradient, its hook marks it ready. When every gradient in a bucket is ready, DDP launches that bucket&#x27;s AllReduce in the background and backward carries on. Before the optimizer step, it waits for any buckets still in flight.</p><p>Buckets are filled in roughly reverse order of the layers, because that&#x27;s the order backward produces gradients.</p></figcaption></figure>
+</section>
+<section class="wrap chapter" id="when-it-breaks" aria-labelledby="when-it-breaks-h">
+  <div class="chapter-head"><span class="chapter-num">03</span><h2 id="when-it-breaks-h">When it breaks</h2></div>
+  <figure class="fig"><div class="card"><img src="images/ddp-failures.png" alt="Three ways DDP goes wrong" width="2400" height="968" loading="lazy" decoding="async"></div><figcaption><p>DDP&#x27;s failures are quiet, which is what makes them expensive.</p><p><strong>Hangs:</strong> if some parameter gets no gradient on a step, for example in a branch that wasn&#x27;t used, its bucket never fills and DDP waits forever. Mark the model as having unused parameters, or make every branch run. <strong>Drift:</strong> if ranks don&#x27;t start identical or apply different updates, the copies diverge while training appears normal. <strong>Slow scaling:</strong> if adding GPUs barely helps, communication isn&#x27;t overlapping.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>DDP: same model everywhere, different data, averaged gradients.</li><li>Weights are broadcast once. After that, only gradients are sent.</li><li>Buckets launch AllReduce during backward, hiding most of the sync.</li><li>Hooks on every parameter tell DDP when a bucket is ready.</li><li>Unused parameters cause hangs. Different starts cause silent drift.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../07-communication-overlap/"><span class="note-num">&larr; Part 7</span><span class="note-title">communication overlap</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../09-gradient-synchronization/"><span class="note-num">Part 9 &rarr;</span><span class="note-title">gradient sync</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>
