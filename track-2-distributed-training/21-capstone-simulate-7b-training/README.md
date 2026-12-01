@@ -76,4 +76,4 @@ Each takes minutes. Skipping them is how weeks of GPU time get wasted.
 
 ---
 
-**Previous:** [Part 20: Debugging Distributed Hell](../20-debugging-distributed-hell/README.md) · [All parts](../README.md)
+**Previous:** [Part 20: Debugging Distributed Hell](../20-debugging-distributed-hell/README.md) · **Next:** [Level 3, Part 1: The Scaling Hypothesis](../../track-3-scaling-laws-and-compute/01-the-scaling-hypothesis/README.md) · [All parts](../README.md)

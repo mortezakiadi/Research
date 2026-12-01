@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My AI research | Morteza Kiadi</title>
-<meta name="description" content="My illustrated notes on AI topics: memory, precision, optimizers, scaling, attention, KV cache, tokenization, data, architecture and distributed training. 41 parts, 273 original diagrams.">
+<meta name="description" content="My illustrated notes on AI topics: memory, precision, optimizers, scaling, attention, KV cache, tokenization, data, architecture and distributed training. 64 parts, 339 original diagrams.">
 <meta property="og:title" content="My AI research">
 <meta property="og:description" content="Picture-led guides on how large language models are trained and served.">
 <meta property="og:type" content="website">
@@ -93,6 +93,15 @@
           <span class="note-body">Memory, collectives, DDP and FSDP, tensor and pipeline parallelism, ZeRO, Megatron, failures and a 7B capstone.</span>
           <span class="note-tags">21 parts, 99 diagrams</span>
           <span class="note-cta">Open Level 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="#track-3-scaling-laws-and-compute">
+          <span class="note-num">Level 3</span>
+          <span class="note-title">Scaling Laws and Compute</span>
+          <span class="note-body">Power laws, error bars, Chinchilla, 6ND, cost, data limits, serving cost, emergence and capstones.</span>
+          <span class="note-tags">23 parts, 66 diagrams</span>
+          <span class="note-cta">Open Level 3</span>
         </a>
       </li>
       <li>
@@ -495,6 +504,221 @@
           <span class="note-body">Choosing ZeRO-2 for 7B on 8 GPUs, sync cost, training time, and pre-launch checks.</span>
           <span class="note-tags">5 diagrams</span>
           <span class="note-cta">Read Part 21</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <section class="wrap wall" id="track-3-scaling-laws-and-compute" aria-labelledby="track-3-scaling-laws-and-compute-title">
+    <div class="wall-head">
+      <h2 id="track-3-scaling-laws-and-compute-title">Track 3: Scaling Laws and Compute</h2>
+      <p>How to predict a model&#x27;s quality and cost before you train it.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-2deg" href="track-3-scaling-laws-and-compute/01-the-scaling-hypothesis/">
+          <span class="note-num">Part 1</span>
+          <span class="note-title">The scaling hypothesis</span>
+          <span class="note-body">Why scaling laws changed model planning, the smooth curve, and C ≈ 6ND.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="track-3-scaling-laws-and-compute/02-fitting-power-laws-from-data/">
+          <span class="note-num">Part 2</span>
+          <span class="note-title">Fitting power laws</span>
+          <span class="note-body">Log-log fitting, confidence in the exponent, and designing pilot runs.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="track-3-scaling-laws-and-compute/03-uncertainty-and-prediction-intervals/">
+          <span class="note-num">Part 3</span>
+          <span class="note-title">Uncertainty</span>
+          <span class="note-body">Confidence vs prediction intervals, the 10× rule, and checking during the run.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 3</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="track-3-scaling-laws-and-compute/04-kaplan-et-al-the-original-scaling-laws/">
+          <span class="note-num">Part 4</span>
+          <span class="note-title">Kaplan 2020</span>
+          <span class="note-body">Kaplan&#x27;s compute split, its exponents, and why the conclusion was later revised.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="track-3-scaling-laws-and-compute/05-hoffmann-chinchilla-the-revision/">
+          <span class="note-num">Part 5</span>
+          <span class="note-title">Chinchilla</span>
+          <span class="note-body">The 50/50 compute split, IsoFLOP curves, and Chinchilla vs Gopher.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 5</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:1deg" href="track-3-scaling-laws-and-compute/06-kaplan-vs-hoffmann-the-full-comparison/">
+          <span class="note-num">Part 6</span>
+          <span class="note-title">Kaplan vs Hoffmann</span>
+          <span class="note-body">The two laws side by side, and when neither applies.</span>
+          <span class="note-tags">2 diagrams</span>
+          <span class="note-cta">Read Part 6</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-2deg" href="track-3-scaling-laws-and-compute/07-flops-estimation-the-6nd-rule/">
+          <span class="note-num">Part 7</span>
+          <span class="note-title">The 6ND rule</span>
+          <span class="note-body">Why 6, FLOPs to GPU-hours with MFU, and where 6ND undercounts.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 7</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1.5deg" href="track-3-scaling-laws-and-compute/08-cost-modeling-from-flops-to-dollars/">
+          <span class="note-num">Part 8</span>
+          <span class="note-title">Cost modeling</span>
+          <span class="note-body">Compute cost, hidden costs, and renting vs owning.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 8</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-1deg" href="track-3-scaling-laws-and-compute/09-budget-planning-allocating-limited-compute/">
+          <span class="note-num">Part 9</span>
+          <span class="note-title">Budget planning</span>
+          <span class="note-body">A budget split, milestone checks, and sizing from a budget.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 9</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:2deg" href="track-3-scaling-laws-and-compute/10-data-constrained-scaling/">
+          <span class="note-num">Part 10</span>
+          <span class="note-title">Data-constrained scaling</span>
+          <span class="note-body">Compute- vs data-limited regimes, what repeats are worth, and options.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1.5deg" href="track-3-scaling-laws-and-compute/11-epoch-degradation-the-cost-of-repetition/">
+          <span class="note-num">Part 11</span>
+          <span class="note-title">Epoch degradation</span>
+          <span class="note-body">Diminishing returns per pass, reporting unique tokens, and an epoch check.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 11</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1deg" href="track-3-scaling-laws-and-compute/12-data-quality-vs-quantity/">
+          <span class="note-num">Part 12</span>
+          <span class="note-title">Quality vs quantity</span>
+          <span class="note-body">Quality vs quantity, a filtering pipeline, and when to invest.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 12</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-2deg" href="track-3-scaling-laws-and-compute/13-training-vs-inference-cost/">
+          <span class="note-num">Part 13</span>
+          <span class="note-title">Training vs inference</span>
+          <span class="note-body">One-off vs repeating cost, the crossover point, and what drives total cost.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 13</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1.5deg" href="track-3-scaling-laws-and-compute/14-inference-optimal-training/">
+          <span class="note-num">Part 14</span>
+          <span class="note-title">Inference-optimal training</span>
+          <span class="note-body">Minimizing total cost, how far labs over-train, and the limits.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 14</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1deg" href="track-3-scaling-laws-and-compute/15-test-time-compute-inference-scaling-laws/">
+          <span class="note-num">Part 15</span>
+          <span class="note-title">Test-time compute</span>
+          <span class="note-body">Training vs test-time compute, best-of-N, and when each pays off.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 15</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:2deg" href="track-3-scaling-laws-and-compute/16-quantization-scaling-laws/">
+          <span class="note-num">Part 16</span>
+          <span class="note-title">Quantization</span>
+          <span class="note-body">Memory by precision, the 4-bit knee, and big-quantized vs small-full.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 16</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-1.5deg" href="track-3-scaling-laws-and-compute/17-emergent-capabilities-the-claim/">
+          <span class="note-num">Part 17</span>
+          <span class="note-title">Emergence: the claim</span>
+          <span class="note-body">What emergence claims, examples, and why it was convincing.</span>
+          <span class="note-tags">2 diagrams</span>
+          <span class="note-cta">Read Part 17</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1deg" href="track-3-scaling-laws-and-compute/18-debunking-emergence-the-reality/">
+          <span class="note-num">Part 18</span>
+          <span class="note-title">Emergence: the reality</span>
+          <span class="note-body">The multi-step cliff, the Schaeffer et al. result, and questions to ask.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 18</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-2deg" href="track-3-scaling-laws-and-compute/19-multimodal-scaling-laws/">
+          <span class="note-num">Part 19</span>
+          <span class="note-title">Multimodal scaling</span>
+          <span class="note-body">Modalities scale differently, splitting parameters, and transfer.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 19</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:1.5deg" href="track-3-scaling-laws-and-compute/20-beyond-text-scaling-new-domains/">
+          <span class="note-num">Part 20</span>
+          <span class="note-title">New domains</span>
+          <span class="note-body">Domain exponents, fitting your own, and mixing domains.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 20</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1deg" href="track-3-scaling-laws-and-compute/21-capstone-part-1-design-a-training-plan/">
+          <span class="note-num">Part 21</span>
+          <span class="note-title">Capstone 1: plan</span>
+          <span class="note-body">Budget to plan, three allocations of the same compute, and risk planning.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 21</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="track-3-scaling-laws-and-compute/22-capstone-part-2-analyze-a-real-paper/">
+          <span class="note-num">Part 22</span>
+          <span class="note-title">Capstone 2: read a paper</span>
+          <span class="note-body">Four kinds of scaling paper and a checklist for any claim.</span>
+          <span class="note-tags">2 diagrams</span>
+          <span class="note-cta">Read Part 22</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1.5deg" href="track-3-scaling-laws-and-compute/23-capstone-part-3-build-a-cost-estimator/">
+          <span class="note-num">Part 23</span>
+          <span class="note-title">Capstone 3: cost estimator</span>
+          <span class="note-body">The estimator&#x27;s steps, worked examples, and sensitivity.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 23</span>
         </a>
       </li>
     </ul>

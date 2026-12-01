@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track 3: Scaling Laws and Compute | My AI research</title>
+<meta name="description" content="Short guides, full of pictures, on predicting quality and cost at scale: fitting power laws with honest error bars, Kaplan vs Chinchilla, 6ND and dollars, data limits and repetition, inference-optimal training, test-time compute, quantization, emergence, and new domains. Each part explains one idea in simple words.">
+<meta property="og:title" content="Track 3: Scaling Laws and Compute">
+<meta property="og:description" content="How to predict a model&#x27;s quality and cost before you train it.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-3-scaling-laws-and-compute/01-the-scaling-hypothesis/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; My AI research</a>
+    <nav aria-label="On this page">
+      <a href="#parts">The 23 parts</a>
+      <a href="https://github.com/mortezakiadi/Research/tree/main/track-3-scaling-laws-and-compute">Source on GitHub</a>
+    </nav>
+  </div>
+  <header class="wrap hero">
+    <div>
+      <p class="kicker">An illustrated guide series · Level 3</p>
+      <h1><span>Track 3</span><span>Scaling laws</span><span>and compute</span></h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+      <p class="lede">How to predict a model&#x27;s quality and cost before you train it.</p>
+      <p class="bio">Twenty-three short guides on fitting scaling laws, Kaplan vs Chinchilla, FLOPs and dollars, data limits, serving costs, test-time compute, quantization, emergence and new domains, ending with a full plan and a cost estimator.</p>
+      <div class="actions">
+        <a class="btn btn--solid" href="01-the-scaling-hypothesis/">Start with Part 1</a>
+        <a class="btn" href="https://github.com/mortezakiadi/Research">See the repo</a>
+      </div>
+    </div>
+    <svg class="sketch" viewBox="0 0 480 370" role="img" aria-labelledby="sk-title sk-desc">
+<title id="sk-title">Track 3: Scaling Laws and Compute as steps</title><desc id="sk-desc">Five sticky notes climb like stairs: fitting the law, splitting compute, counting cost, real-world limits, and capstones. A red arrow says: predict before you spend.</desc>
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+<rect class="pop f-yellow" style="--d:0.30s" x="16" y="296" width="196" height="60" transform="rotate(-2 114 326)"/>
+<path class="draw" pathLength="1" style="--d:0.00s" d="M10 292 L214 290 L216 358 L11 360 Z"/>
+<text class="n pop" style="--d:0.35s" x="26" y="333">1</text>
+<text class="t pop" style="--d:0.35s" x="52" y="320">Fit the law</text>
+<text class="s pop" style="--d:0.35s" x="52" y="342">power laws, error bars</text>
+<rect class="pop f-blue" style="--d:0.50s" x="72" y="224" width="196" height="60" transform="rotate(1.5 170 254)"/>
+<path class="draw" pathLength="1" style="--d:0.15s" d="M66 220 L270 218 L272 286 L67 288 Z"/>
+<text class="n pop" style="--d:0.55s" x="82" y="261">2</text>
+<text class="t pop" style="--d:0.55s" x="108" y="248">Split compute</text>
+<text class="s pop" style="--d:0.55s" x="108" y="270">Kaplan vs Chinchilla</text>
+<rect class="pop f-green" style="--d:0.70s" x="128" y="152" width="196" height="60" transform="rotate(-1.5 226 182)"/>
+<path class="draw" pathLength="1" style="--d:0.30s" d="M122 148 L326 146 L328 214 L123 216 Z"/>
+<text class="n pop" style="--d:0.75s" x="138" y="189">3</text>
+<text class="t pop" style="--d:0.75s" x="164" y="176">Count the cost</text>
+<text class="s pop" style="--d:0.75s" x="164" y="198">FLOPs to dollars</text>
+<rect class="pop f-pink" style="--d:0.90s" x="184" y="80" width="196" height="60" transform="rotate(2 282 110)"/>
+<path class="draw" pathLength="1" style="--d:0.45s" d="M178 76 L382 74 L384 142 L179 144 Z"/>
+<text class="n pop" style="--d:0.95s" x="194" y="117">4</text>
+<text class="t pop" style="--d:0.95s" x="220" y="104">Real limits</text>
+<text class="s pop" style="--d:0.95s" x="220" y="126">data, serving, bits</text>
+<rect class="pop f-orange" style="--d:1.10s" x="240" y="8" width="196" height="60" transform="rotate(-1 338 38)"/>
+<path class="draw" pathLength="1" style="--d:0.60s" d="M234 4 L438 2 L440 70 L235 72 Z"/>
+<text class="n pop" style="--d:1.15s" x="250" y="45">5</text>
+<text class="t pop" style="--d:1.15s" x="276" y="32">Capstones</text>
+<text class="s pop" style="--d:1.15s" x="276" y="54">plan, read, estimate</text>
+<path class="draw red" pathLength="1" style="--d:1.3s" d="M300 300 C 380 290, 440 220, 452 96"/>
+<path class="draw red" pathLength="1" style="--d:1.6s" d="M438 110 L452 92 L466 110"/>
+<text class="note-text pop" style="--d:1.7s" x="246" y="330">predict before</text>
+<text class="note-text pop" style="--d:1.7s" x="246" y="354">you spend</text>
+</svg>
+  </header>
+  <section class="wrap wall" id="parts" aria-labelledby="parts-title">
+    <div class="wall-head">
+      <h2 id="parts-title">The 23 parts</h2>
+      <p>Read them in order, or open the one you need.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-2deg" href="01-the-scaling-hypothesis/">
+          <span class="note-num">Part 1</span>
+          <span class="note-title">The scaling hypothesis</span>
+          <span class="note-body">Why scaling laws changed model planning, the smooth curve, and C ≈ 6ND.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="02-fitting-power-laws-from-data/">
+          <span class="note-num">Part 2</span>
+          <span class="note-title">Fitting power laws</span>
+          <span class="note-body">Log-log fitting, confidence in the exponent, and designing pilot runs.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="03-uncertainty-and-prediction-intervals/">
+          <span class="note-num">Part 3</span>
+          <span class="note-title">Uncertainty</span>
+          <span class="note-body">Confidence vs prediction intervals, the 10× rule, and checking during the run.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 3</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="04-kaplan-et-al-the-original-scaling-laws/">
+          <span class="note-num">Part 4</span>
+          <span class="note-title">Kaplan 2020</span>
+          <span class="note-body">Kaplan&#x27;s compute split, its exponents, and why the conclusion was later revised.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="05-hoffmann-chinchilla-the-revision/">
+          <span class="note-num">Part 5</span>
+          <span class="note-title">Chinchilla</span>
+          <span class="note-body">The 50/50 compute split, IsoFLOP curves, and Chinchilla vs Gopher.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 5</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:1deg" href="06-kaplan-vs-hoffmann-the-full-comparison/">
+          <span class="note-num">Part 6</span>
+          <span class="note-title">Kaplan vs Hoffmann</span>
+          <span class="note-body">The two laws side by side, and when neither applies.</span>
+          <span class="note-tags">2 diagrams</span>
+          <span class="note-cta">Read Part 6</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-2deg" href="07-flops-estimation-the-6nd-rule/">
+          <span class="note-num">Part 7</span>
+          <span class="note-title">The 6ND rule</span>
+          <span class="note-body">Why 6, FLOPs to GPU-hours with MFU, and where 6ND undercounts.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 7</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1.5deg" href="08-cost-modeling-from-flops-to-dollars/">
+          <span class="note-num">Part 8</span>
+          <span class="note-title">Cost modeling</span>
+          <span class="note-body">Compute cost, hidden costs, and renting vs owning.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 8</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-1deg" href="09-budget-planning-allocating-limited-compute/">
+          <span class="note-num">Part 9</span>
+          <span class="note-title">Budget planning</span>
+          <span class="note-body">A budget split, milestone checks, and sizing from a budget.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 9</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:2deg" href="10-data-constrained-scaling/">
+          <span class="note-num">Part 10</span>
+          <span class="note-title">Data-constrained scaling</span>
+          <span class="note-body">Compute- vs data-limited regimes, what repeats are worth, and options.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1.5deg" href="11-epoch-degradation-the-cost-of-repetition/">
+          <span class="note-num">Part 11</span>
+          <span class="note-title">Epoch degradation</span>
+          <span class="note-body">Diminishing returns per pass, reporting unique tokens, and an epoch check.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 11</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1deg" href="12-data-quality-vs-quantity/">
+          <span class="note-num">Part 12</span>
+          <span class="note-title">Quality vs quantity</span>
+          <span class="note-body">Quality vs quantity, a filtering pipeline, and when to invest.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 12</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-2deg" href="13-training-vs-inference-cost/">
+          <span class="note-num">Part 13</span>
+          <span class="note-title">Training vs inference</span>
+          <span class="note-body">One-off vs repeating cost, the crossover point, and what drives total cost.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 13</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1.5deg" href="14-inference-optimal-training/">
+          <span class="note-num">Part 14</span>
+          <span class="note-title">Inference-optimal training</span>
+          <span class="note-body">Minimizing total cost, how far labs over-train, and the limits.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 14</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1deg" href="15-test-time-compute-inference-scaling-laws/">
+          <span class="note-num">Part 15</span>
+          <span class="note-title">Test-time compute</span>
+          <span class="note-body">Training vs test-time compute, best-of-N, and when each pays off.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 15</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:2deg" href="16-quantization-scaling-laws/">
+          <span class="note-num">Part 16</span>
+          <span class="note-title">Quantization</span>
+          <span class="note-body">Memory by precision, the 4-bit knee, and big-quantized vs small-full.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 16</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-1.5deg" href="17-emergent-capabilities-the-claim/">
+          <span class="note-num">Part 17</span>
+          <span class="note-title">Emergence: the claim</span>
+          <span class="note-body">What emergence claims, examples, and why it was convincing.</span>
+          <span class="note-tags">2 diagrams</span>
+          <span class="note-cta">Read Part 17</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1deg" href="18-debunking-emergence-the-reality/">
+          <span class="note-num">Part 18</span>
+          <span class="note-title">Emergence: the reality</span>
+          <span class="note-body">The multi-step cliff, the Schaeffer et al. result, and questions to ask.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 18</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-2deg" href="19-multimodal-scaling-laws/">
+          <span class="note-num">Part 19</span>
+          <span class="note-title">Multimodal scaling</span>
+          <span class="note-body">Modalities scale differently, splitting parameters, and transfer.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 19</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:1.5deg" href="20-beyond-text-scaling-new-domains/">
+          <span class="note-num">Part 20</span>
+          <span class="note-title">New domains</span>
+          <span class="note-body">Domain exponents, fitting your own, and mixing domains.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 20</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1deg" href="21-capstone-part-1-design-a-training-plan/">
+          <span class="note-num">Part 21</span>
+          <span class="note-title">Capstone 1: plan</span>
+          <span class="note-body">Budget to plan, three allocations of the same compute, and risk planning.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 21</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="22-capstone-part-2-analyze-a-real-paper/">
+          <span class="note-num">Part 22</span>
+          <span class="note-title">Capstone 2: read a paper</span>
+          <span class="note-body">Four kinds of scaling paper and a checklist for any claim.</span>
+          <span class="note-tags">2 diagrams</span>
+          <span class="note-cta">Read Part 22</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1.5deg" href="23-capstone-part-3-build-a-cost-estimator/">
+          <span class="note-num">Part 23</span>
+          <span class="note-title">Capstone 3: cost estimator</span>
+          <span class="note-body">The estimator&#x27;s steps, worked examples, and sensitivity.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 23</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="../track-0-foundations/">
+          <span class="note-num">Other level</span>
+          <span class="note-title">Level 0: Foundations</span>
+          <span class="note-body">Memory, number formats, optimizers, backprop, initialization, scaling laws, bandwidth and a debugging flowchart.</span>
+          <span class="note-tags">9 parts, original diagrams</span>
+          <span class="note-cta">Visit the level</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <footer class="wrap foot" id="about">
+    <div>
+      <h2>About the series</h2>
+      <p>I'm Morteza Kiadi. I build and explain the infrastructure behind AI, and I learn by drawing. These guides are my own notes, in my own words and pictures, collected while working through AI topics that interest me.</p>
+    </div>
+    <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+      <span class="note-title">More of my work</span>
+      <span class="note-body">Projects, Kubernetes deep dives and platform designs.</span>
+      <span class="note-cta">Visit my page</span>
+    </a>
+  </footer>
+  <p class="wrap fine">Morteza Kiadi, 2026. The source for this site lives in the <a href="https://github.com/mortezakiadi/Research">Research repo</a>.</p>
+</main>
+</body>
+</html>

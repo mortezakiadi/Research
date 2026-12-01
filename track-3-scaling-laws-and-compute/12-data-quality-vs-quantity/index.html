@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Quality vs Quantity | Track 3: Scaling Laws and Compute</title>
+<meta name="description" content="Why cleaner data can beat more data, and when data work stops paying off. Part 12 of 23 in Track 3: Scaling Laws and Compute, my illustrated notes on AI topics.">
+<meta property="og:title" content="Data Quality vs Quantity">
+<meta property="og:description" content="Why cleaner data can beat more data, and when data work stops paying off.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-3-scaling-laws-and-compute/12-data-quality-vs-quantity/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 3: Scaling Laws and Compute</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-3-scaling-laws-and-compute/12-data-quality-vs-quantity">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 3: Scaling Laws and Compute · Part 12 of 23</p>
+    <h1>Data Quality vs Quantity</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why cleaner data can beat more data, and when data work stops paying off.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-the-scaling-hypothesis/">1. the scaling hypothesis</a></li><li><a href="../02-fitting-power-laws-from-data/">2. fitting power laws</a></li><li><a href="../03-uncertainty-and-prediction-intervals/">3. uncertainty</a></li><li><a href="../04-kaplan-et-al-the-original-scaling-laws/">4. Kaplan 2020</a></li><li><a href="../05-hoffmann-chinchilla-the-revision/">5. Chinchilla</a></li><li><a href="../06-kaplan-vs-hoffmann-the-full-comparison/">6. Kaplan vs Hoffmann</a></li><li><a href="../07-flops-estimation-the-6nd-rule/">7. the 6ND rule</a></li><li><a href="../08-cost-modeling-from-flops-to-dollars/">8. cost modeling</a></li><li><a href="../09-budget-planning-allocating-limited-compute/">9. budget planning</a></li><li><a href="../10-data-constrained-scaling/">10. data-constrained scaling</a></li><li><a href="../11-epoch-degradation-the-cost-of-repetition/">11. epoch degradation</a></li><li><span aria-current="page">12. quality vs quantity</span></li><li><a href="../13-training-vs-inference-cost/">13. training vs inference</a></li><li><a href="../14-inference-optimal-training/">14. inference-optimal training</a></li><li><a href="../15-test-time-compute-inference-scaling-laws/">15. test-time compute</a></li><li><a href="../16-quantization-scaling-laws/">16. quantization</a></li><li><a href="../17-emergent-capabilities-the-claim/">17. emergence: the claim</a></li><li><a href="../18-debunking-emergence-the-reality/">18. emergence: the reality</a></li><li><a href="../19-multimodal-scaling-laws/">19. multimodal scaling</a></li><li><a href="../20-beyond-text-scaling-new-domains/">20. new domains</a></li><li><a href="../21-capstone-part-1-design-a-training-plan/">21. capstone 1: plan</a></li><li><a href="../22-capstone-part-2-analyze-a-real-paper/">22. capstone 2: read a paper</a></li><li><a href="../23-capstone-part-3-build-a-cost-estimator/">23. capstone 3: cost estimator</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A token of clean, novel text teaches more than a token of duplicated spam. Deduplication and filtering often improve the model at the same compute. Returns shrink once the data is clean, and over-filtering removes diversity.</p></div></section>
+<section class="wrap chapter" id="better-tokens" aria-labelledby="better-tokens-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="better-tokens-h">Better tokens</h2></div>
+  <figure class="fig"><div class="card"><img src="images/quality-over-quantity.png" alt="Quality beats quantity" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>Not every token is worth the same. Cleaner data gives more improvement per FLOP.</p><p>Web crawls contain large amounts of duplicated and near-duplicated text. Removing it costs a little compute and often improves the model, because the training budget goes to new information.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/filter-pipeline.png" alt="A filtering pipeline" width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Most labs use a pipeline of deduplication, quality filtering and rebalancing.</p><p>Large open datasets are often a fraction of their raw sources after filtering. <a href="../../track-1-modern-llm-training/08-data-mixtures-and-contamination/">Track 1&#x27;s data part</a> covers the methods. The key is to audit what you remove, because over-filtering can delete whole capabilities.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/when-invest.png" alt="When to invest in quality" width="2400" height="968" loading="lazy" decoding="async"></div><figcaption><p>Data work pays off most when the data starts out noisy.</p><p>Once data is clean, more filtering has smaller returns and can remove useful diversity. When data is scarce, filter gently.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Clean, novel tokens teach more per FLOP.</li><li>Deduplication often improves the model and saves compute.</li><li>Audit what filters remove.</li><li>Returns shrink once data is clean. Filter gently when data is scarce.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../11-epoch-degradation-the-cost-of-repetition/"><span class="note-num">&larr; Part 11</span><span class="note-title">epoch degradation</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../13-training-vs-inference-cost/"><span class="note-num">Part 13 &rarr;</span><span class="note-title">training vs inference</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

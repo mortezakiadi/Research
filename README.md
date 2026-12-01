@@ -7,6 +7,7 @@ Short guides, full of pictures, about the ideas research engineers use to train 
 | [0](track-0-foundations/README.md) | **Level 0: Foundations** | Memory, precision, optimizers, backprop, initialization, scaling laws, bandwidth, debugging |
 | [1](track-1-modern-llm-training/README.md) | **Level 1: Modern LLM Training** | Attention, KV cache, prefill vs decode, long context, RoPE, tokenization, BPE, data, GQA, MoE, capstone |
 | [2](track-2-distributed-training/README.md) | **Track 2: Distributed Training** | Memory, collectives, overlap, DDP, FSDP, tensor and pipeline parallelism, 3D layouts, ZeRO, Megatron, fault tolerance, debugging |
+| [3](track-3-scaling-laws-and-compute/README.md) | **Track 3: Scaling Laws and Compute** | Power laws, uncertainty, Kaplan vs Chinchilla, 6ND, cost, data limits, inference cost, test-time compute, quantization, emergence |
 
 ## Level 0: Foundations
 
@@ -63,5 +64,33 @@ Short guides, full of pictures, about the ideas research engineers use to train 
 | [19](track-2-distributed-training/19-fault-tolerance-and-elastic-training/README.md) | **Fault Tolerance and Elastic Training** | The odds of failure at scale, choosing a checkpoint interval, what to save, how failures are detected, and elastic training |
 | [20](track-2-distributed-training/20-debugging-distributed-hell/README.md) | **Debugging Distributed Hell** | Three kinds of distributed bug, finding a hang, catching desync with checksums, and diagnosing poor scaling |
 | [21](track-2-distributed-training/21-capstone-simulate-7b-training/README.md) | **Capstone: Simulate 7B Training** | The brief, which ZeRO stage fits, gradient traffic, training time with 6ND, and a pre-launch checklist |
+
+## Track 3: Scaling Laws and Compute
+
+| Part | Topic | What it covers |
+|---|---|---|
+| [1](track-3-scaling-laws-and-compute/01-the-scaling-hypothesis/README.md) | **The Scaling Hypothesis** | Before and after scaling laws, the smooth loss curve, and the compute equation |
+| [2](track-3-scaling-laws-and-compute/02-fitting-power-laws-from-data/README.md) | **Fitting Power Laws from Data** | Why log-log, uncertainty in α, and how to spread pilots |
+| [3](track-3-scaling-laws-and-compute/03-uncertainty-and-prediction-intervals/README.md) | **Uncertainty and Prediction Intervals** | Confidence vs prediction intervals, the 10× extrapolation rule, and validating during the main run |
+| [4](track-3-scaling-laws-and-compute/04-kaplan-et-al-the-original-scaling-laws/README.md) | **Kaplan et al.: The Original Scaling Laws** | Kaplan's N ∝ C^0.73 split, the fitted exponents, and the setup that shaped the result |
+| [5](track-3-scaling-laws-and-compute/05-hoffmann-chinchilla-the-revision/README.md) | **Hoffmann / Chinchilla: The Revision** | N and D both ∝ √C, the IsoFLOP method, and GPT-3, Gopher and Chinchilla compared |
+| [6](track-3-scaling-laws-and-compute/06-kaplan-vs-hoffmann-the-full-comparison/README.md) | **Kaplan vs Hoffmann: The Full Comparison** | Kaplan vs Hoffmann compared, and four situations where neither split is right |
+| [7](track-3-scaling-laws-and-compute/07-flops-estimation-the-6nd-rule/README.md) | **FLOPs Estimation: The 6ND Rule** | Deriving 6ND, converting to GPU-hours, and three corrections |
+| [8](track-3-scaling-laws-and-compute/08-cost-modeling-from-flops-to-dollars/README.md) | **Cost Modeling: From FLOPs to Dollars** | From GPU-hours to dollars, costs beyond the final run, and cloud vs on-premises |
+| [9](track-3-scaling-laws-and-compute/09-budget-planning-allocating-limited-compute/README.md) | **Budget Planning: Allocating Limited Compute** | Pilot, tuning, main and reserve shares, early-stopping checks, and compute-optimal size from a budget |
+| [10](track-3-scaling-laws-and-compute/10-data-constrained-scaling/README.md) | **Data-Constrained Scaling** | Two regimes, the value of repeated epochs, and what to do when data is short |
+| [11](track-3-scaling-laws-and-compute/11-epoch-degradation-the-cost-of-repetition/README.md) | **Epoch Degradation: The Cost of Repetition** | How the value of each epoch falls, reporting unique tokens, and a planning check |
+| [12](track-3-scaling-laws-and-compute/12-data-quality-vs-quantity/README.md) | **Data Quality vs Quantity** | Why quality wins, a deduplication and filtering pipeline, and where data work pays off |
+| [13](track-3-scaling-laws-and-compute/13-training-vs-inference-cost/README.md) | **Training vs Inference Cost** | Training vs inference cost, when serving overtakes training, and the inputs that matter |
+| [14](track-3-scaling-laws-and-compute/14-inference-optimal-training/README.md) | **Inference-Optimal Training** | Inference-optimal objectives, tokens per parameter in Llama models, and the limits of shrinking |
+| [15](track-3-scaling-laws-and-compute/15-test-time-compute-inference-scaling-laws/README.md) | **Test-Time Compute: Inference Scaling Laws** | Two places to spend compute, best-of-N with a verifier, and choosing between them |
+| [16](track-3-scaling-laws-and-compute/16-quantization-scaling-laws/README.md) | **Quantization Scaling Laws** | Weight memory by precision, the quality knee near 4 bits, and choosing model size under a memory budget |
+| [17](track-3-scaling-laws-and-compute/17-emergent-capabilities-the-claim/README.md) | **Emergent Capabilities: The Claim** | The emergence claim, the classic plot, and the measurement choices that made it persuasive |
+| [18](track-3-scaling-laws-and-compute/18-debunking-emergence-the-reality/README.md) | **Debunking Emergence: The Reality** | Why multi-step tasks look sudden, re-scoring with continuous metrics, and checking a claim |
+| [19](track-3-scaling-laws-and-compute/19-multimodal-scaling-laws/README.md) | **Multimodal Scaling Laws** | Text vs image scaling, three ways to build a vision-language model, and what transfers |
+| [20](track-3-scaling-laws-and-compute/20-beyond-text-scaling-new-domains/README.md) | **Beyond Text: Scaling New Domains** | Exponents by domain, fitting a law for a new domain, and splitting tokens across domains |
+| [21](track-3-scaling-laws-and-compute/21-capstone-part-1-design-a-training-plan/README.md) | **Capstone Part 1: Design a Training Plan** | The planning flow, three ways to split one budget, and planned responses to problems |
+| [22](track-3-scaling-laws-and-compute/22-capstone-part-2-analyze-a-real-paper/README.md) | **Capstone Part 2: Analyze a Real Paper** | Classifying scaling papers and a five-question critical-reading checklist |
+| [23](track-3-scaling-laws-and-compute/23-capstone-part-3-build-a-cost-estimator/README.md) | **Capstone Part 3: Build a Cost Estimator** | The estimator chain, three worked runs, and which inputs move the answer most |
 
 All diagrams are original and live in each part's `images/` folder, with editable SVG versions in `images/src/`.

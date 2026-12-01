@@ -49,7 +49,7 @@
   <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>7B at 16 bytes per parameter is 112 GB: DDP doesn&#x27;t fit on 80 GB GPUs.</li><li>ZeRO-2 over 8 GPUs needs about 26 GB per GPU and no extra traffic.</li><li>Each step syncs 14 GB of BF16 gradients, mostly hidden behind backward.</li><li>140B tokens: about 68 days on 8 A100s, about 22 on 8 H100s, at 40% utilization.</li><li>Overfit a batch, compare checksums, profile, and test a resume before launching.</li></ul></div></section>
   <nav class="wrap pager" aria-label="More parts">
 <div><a class="note note--blue" style="--r:-1.5deg" href="../20-debugging-distributed-hell/"><span class="note-num">&larr; Part 20</span><span class="note-title">debugging distributed</span></a></div>
-<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../../"><span class="note-num">Done &rarr;</span><span class="note-title">Back to the series</span><span class="note-cta">See all levels</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../../track-3-scaling-laws-and-compute/01-the-scaling-hypothesis/"><span class="note-num">Level 3, Part 1 &rarr;</span><span class="note-title">the scaling hypothesis</span><span class="note-cta">Read it</span></a></div>
 </nav>
   <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
 </main>
