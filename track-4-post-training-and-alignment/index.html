@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track 4: Post-Training and Alignment | My AI research</title>
+<meta name="description" content="Short guides, full of pictures, on post-training: SFT and its data, LoRA, reward models, policy gradients, PPO and GAE, KL penalties, DPO and its variants, Constitutional AI and RLAIF, scalable oversight, alignment evaluation and iteration after launch. Each part explains one idea in simple words.">
+<meta property="og:title" content="Track 4: Post-Training and Alignment">
+<meta property="og:description" content="How a base model becomes a helpful, harmless assistant.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-4-post-training-and-alignment/01-why-post-training/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; My AI research</a>
+    <nav aria-label="On this page">
+      <a href="#parts">The 24 parts</a>
+      <a href="https://github.com/mortezakiadi/Research/tree/main/track-4-post-training-and-alignment">Source on GitHub</a>
+    </nav>
+  </div>
+  <header class="wrap hero">
+    <div>
+      <p class="kicker">An illustrated guide series · Level 4</p>
+      <h1><span>Track 4</span><span>Post-training</span><span>and alignment</span></h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+      <p class="lede">How a base model becomes a helpful, harmless assistant.</p>
+      <p class="bio">Twenty-four short guides on SFT, data, LoRA, reward models, policy gradients, PPO, KL penalties, DPO and its variants, Constitutional AI, AI feedback, oversight, evaluation and deployment, ending with an SFT-to-DPO capstone.</p>
+      <div class="actions">
+        <a class="btn btn--solid" href="01-why-post-training/">Start with Part 1</a>
+        <a class="btn" href="https://github.com/mortezakiadi/Research">See the repo</a>
+      </div>
+    </div>
+    <svg class="sketch" viewBox="0 0 480 370" role="img" aria-labelledby="sk-title sk-desc">
+<title id="sk-title">Track 4: Post-Training and Alignment as steps</title><desc id="sk-desc">Five sticky notes climb like stairs: SFT, reward models, RL, direct preference methods, and oversight. A red arrow says: capable is not the same as useful.</desc>
+<defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+<rect class="pop f-yellow" style="--d:0.30s" x="16" y="296" width="196" height="60" transform="rotate(-2 114 326)"/>
+<path class="draw" pathLength="1" style="--d:0.00s" d="M10 292 L214 290 L216 358 L11 360 Z"/>
+<text class="n pop" style="--d:0.35s" x="26" y="333">1</text>
+<text class="t pop" style="--d:0.35s" x="52" y="320">SFT</text>
+<text class="s pop" style="--d:0.35s" x="52" y="342">examples, LoRA</text>
+<rect class="pop f-blue" style="--d:0.50s" x="72" y="223" width="196" height="60" transform="rotate(1.5 170 253)"/>
+<path class="draw" pathLength="1" style="--d:0.15s" d="M66 219 L270 217 L272 285 L67 287 Z"/>
+<text class="n pop" style="--d:0.55s" x="82" y="260">2</text>
+<text class="t pop" style="--d:0.55s" x="108" y="247">Rewards</text>
+<text class="s pop" style="--d:0.55s" x="108" y="269">preferences, RMs</text>
+<rect class="pop f-green" style="--d:0.70s" x="128" y="150" width="196" height="60" transform="rotate(-1.5 226 180)"/>
+<path class="draw" pathLength="1" style="--d:0.30s" d="M122 146 L326 144 L328 212 L123 214 Z"/>
+<text class="n pop" style="--d:0.75s" x="138" y="187">3</text>
+<text class="t pop" style="--d:0.75s" x="164" y="174">RL</text>
+<text class="s pop" style="--d:0.75s" x="164" y="196">PPO, GAE, KL</text>
+<rect class="pop f-pink" style="--d:0.90s" x="184" y="77" width="196" height="60" transform="rotate(2 282 107)"/>
+<path class="draw" pathLength="1" style="--d:0.45s" d="M178 73 L382 71 L384 139 L179 141 Z"/>
+<text class="n pop" style="--d:0.95s" x="194" y="114">4</text>
+<text class="t pop" style="--d:0.95s" x="220" y="101">Direct</text>
+<text class="s pop" style="--d:0.95s" x="220" y="123">DPO and variants</text>
+<rect class="pop f-orange" style="--d:1.10s" x="240" y="4" width="196" height="60" transform="rotate(-1 338 34)"/>
+<path class="draw" pathLength="1" style="--d:0.60s" d="M234 0 L438 -2 L440 66 L235 68 Z"/>
+<text class="n pop" style="--d:1.15s" x="250" y="41">5</text>
+<text class="t pop" style="--d:1.15s" x="276" y="28">Oversight</text>
+<text class="s pop" style="--d:1.15s" x="276" y="50">CAI, RLAIF, evals</text>
+<path class="draw red" pathLength="1" style="--d:1.3s" d="M300 300 C 380 290, 440 220, 452 96"/>
+<path class="draw red" pathLength="1" style="--d:1.6s" d="M438 110 L452 92 L466 110"/>
+<text class="note-text pop" style="--d:1.7s" x="246" y="330">capable is not</text>
+<text class="note-text pop" style="--d:1.7s" x="246" y="354">the same as useful</text>
+</svg>
+  </header>
+  <section class="wrap wall" id="parts" aria-labelledby="parts-title">
+    <div class="wall-head">
+      <h2 id="parts-title">The 24 parts</h2>
+      <p>Read them in order, or open the one you need.</p>
+    </div>
+    <ul class="notes">
+      <li>
+        <a class="note note--yellow" style="--r:-2deg" href="01-why-post-training/">
+          <span class="note-num">Part 1</span>
+          <span class="note-title">Why post-training</span>
+          <span class="note-body">Base vs post-trained models, the three-stage pipeline, and InstructGPT.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 1</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1.5deg" href="02-data-formats-and-collection/">
+          <span class="note-num">Part 2</span>
+          <span class="note-title">Data formats</span>
+          <span class="note-body">Instruction, preference and conversation data, chat templates, and loss masking.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 2</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1deg" href="03-sft-fundamentals/">
+          <span class="note-num">Part 3</span>
+          <span class="note-title">SFT</span>
+          <span class="note-body">The SFT loss, how it differs from pretraining, and common failures.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 3</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:2deg" href="04-catastrophic-forgetting/">
+          <span class="note-num">Part 4</span>
+          <span class="note-title">Catastrophic forgetting</span>
+          <span class="note-body">Why models forget, four mitigations, and measuring the damage.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 4</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1.5deg" href="05-data-quality-for-sft/">
+          <span class="note-num">Part 5</span>
+          <span class="note-title">SFT data quality</span>
+          <span class="note-body">LIMA, the cost of contradictions, and filtering.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 5</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:1deg" href="06-efficient-fine-tuning-lora-and-beyond/">
+          <span class="note-num">Part 6</span>
+          <span class="note-title">LoRA</span>
+          <span class="note-body">The LoRA idea, memory savings, QLoRA, and choosing settings.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 6</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-2deg" href="07-reward-model-architecture/">
+          <span class="note-num">Part 7</span>
+          <span class="note-title">Reward models</span>
+          <span class="note-body">The reward model&#x27;s shape, Bradley-Terry, and the pairwise loss.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 7</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1.5deg" href="08-reward-model-training-dynamics/">
+          <span class="note-num">Part 8</span>
+          <span class="note-title">RM training</span>
+          <span class="note-body">Relative rewards, label sources, and overfitting.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 8</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-1deg" href="09-evaluating-reward-models/">
+          <span class="note-num">Part 9</span>
+          <span class="note-title">Evaluating RMs</span>
+          <span class="note-body">Hidden failures, calibration, and stress tests.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 9</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:2deg" href="10-policy-gradient-fundamentals/">
+          <span class="note-num">Part 10</span>
+          <span class="note-title">Policy gradients</span>
+          <span class="note-body">The log-derivative trick, baselines, and why steps must be limited.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1.5deg" href="11-ppo-derivation-trust-regions-made-simple/">
+          <span class="note-num">Part 11</span>
+          <span class="note-title">PPO</span>
+          <span class="note-body">The importance ratio, the clip, and the full loss.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 11</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:1deg" href="12-advantage-estimation-gae/">
+          <span class="note-num">Part 12</span>
+          <span class="note-title">GAE</span>
+          <span class="note-body">Why advantages, TD vs Monte Carlo vs GAE, and GAE in RLHF.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 12</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-2deg" href="13-kl-penalty-and-reference-models/">
+          <span class="note-num">Part 13</span>
+          <span class="note-title">KL penalty</span>
+          <span class="note-body">The KL objective, choosing β, and adaptive KL.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 13</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1.5deg" href="14-practical-rlhf/">
+          <span class="note-num">Part 14</span>
+          <span class="note-title">Practical RLHF</span>
+          <span class="note-body">The loop, typical settings, and the dashboard.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 14</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:-1deg" href="15-dpo-derivation-the-closed-form-solution/">
+          <span class="note-num">Part 15</span>
+          <span class="note-title">DPO</span>
+          <span class="note-body">The closed-form optimum, the DPO loss, and fewer models.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 15</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:2deg" href="16-dpo-vs-rlhf-tradeoffs-in-practice/">
+          <span class="note-num">Part 16</span>
+          <span class="note-title">DPO vs RLHF</span>
+          <span class="note-body">A side-by-side comparison and a decision guide.</span>
+          <span class="note-tags">2 diagrams</span>
+          <span class="note-cta">Read Part 16</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:-1.5deg" href="17-the-preference-optimization-zoo/">
+          <span class="note-num">Part 17</span>
+          <span class="note-title">Preference zoo</span>
+          <span class="note-body">The main variants and how to choose.</span>
+          <span class="note-tags">2 diagrams</span>
+          <span class="note-cta">Read Part 17</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:1deg" href="18-constitutional-ai-anthropics-approach/">
+          <span class="note-num">Part 18</span>
+          <span class="note-title">Constitutional AI</span>
+          <span class="note-body">The CAI pipeline, writing principles, and limits.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 18</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:-2deg" href="19-rlaif-ai-feedback-at-scale/">
+          <span class="note-num">Part 19</span>
+          <span class="note-title">RLAIF</span>
+          <span class="note-body">The RLAIF pipeline, cost at scale, and failure modes.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 19</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--orange" style="--r:1.5deg" href="20-scaling-oversight-beyond-human-feedback/">
+          <span class="note-num">Part 20</span>
+          <span class="note-title">Scalable oversight</span>
+          <span class="note-body">The evaluation gap, five approaches, and compounding errors.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 20</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--yellow" style="--r:-1deg" href="21-alignment-evaluation-measuring-hhh/">
+          <span class="note-num">Part 21</span>
+          <span class="note-title">Measuring HHH</span>
+          <span class="note-body">The helpful-harmless tension, an eval suite, and red teaming.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 21</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="22-iteration-and-deployment-the-alignment-feedback-loop/">
+          <span class="note-num">Part 22</span>
+          <span class="note-title">Iteration and deployment</span>
+          <span class="note-body">The feedback loop, patch vs retrain, and A/B testing.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 22</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--green" style="--r:-1.5deg" href="23-capstone-part-1-full-pipeline-sft-to-dpo/">
+          <span class="note-num">Part 23</span>
+          <span class="note-title">Capstone 1: pipeline</span>
+          <span class="note-body">The pipeline, why it fits, and checks at each stage.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 23</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--pink" style="--r:1deg" href="24-capstone-part-2-evaluate-and-iterate/">
+          <span class="note-num">Part 24</span>
+          <span class="note-title">Capstone 2: iterate</span>
+          <span class="note-body">Two layers of evaluation, failure categories, and iteration.</span>
+          <span class="note-tags">3 diagrams</span>
+          <span class="note-cta">Read Part 24</span>
+        </a>
+      </li>
+      <li>
+        <a class="note note--blue" style="--r:2deg" href="../track-0-foundations/">
+          <span class="note-num">Other level</span>
+          <span class="note-title">Level 0: Foundations</span>
+          <span class="note-body">Memory, number formats, optimizers, backprop, initialization, scaling laws, bandwidth and a debugging flowchart.</span>
+          <span class="note-tags">9 parts, original diagrams</span>
+          <span class="note-cta">Visit the level</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+  <footer class="wrap foot" id="about">
+    <div>
+      <h2>About the series</h2>
+      <p>I'm Morteza Kiadi. I build and explain the infrastructure behind AI, and I learn by drawing. These guides are my own notes, in my own words and pictures, collected while working through AI topics that interest me.</p>
+    </div>
+    <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+      <span class="note-title">More of my work</span>
+      <span class="note-body">Projects, Kubernetes deep dives and platform designs.</span>
+      <span class="note-cta">Visit my page</span>
+    </a>
+  </footer>
+  <p class="wrap fine">Morteza Kiadi, 2026. The source for this site lives in the <a href="https://github.com/mortezakiadi/Research">Research repo</a>.</p>
+</main>
+</body>
+</html>

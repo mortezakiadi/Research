@@ -45,4 +45,4 @@ That makes MFU the riskiest input: a quarter less utilization means a third more
 
 ---
 
-**Previous:** [Part 22: Capstone Part 2: Analyze a Real Paper](../22-capstone-part-2-analyze-a-real-paper/README.md) · [All parts](../README.md)
+**Previous:** [Part 22: Capstone Part 2: Analyze a Real Paper](../22-capstone-part-2-analyze-a-real-paper/README.md) · **Next:** [Level 4, Part 1: Why Post-Training: The Gap Between Capable and Useful](../../track-4-post-training-and-alignment/01-why-post-training/README.md) · [All parts](../README.md)

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Post-Training: The Gap Between Capable and Useful | Track 4: Post-Training and Alignment</title>
+<meta name="description" content="Why a pretrained model isn&#x27;t an assistant, and the three stages that make it one. Part 1 of 24 in Track 4: Post-Training and Alignment, my illustrated notes on AI topics.">
+<meta property="og:title" content="Why Post-Training: The Gap Between Capable and Useful">
+<meta property="og:description" content="Why a pretrained model isn&#x27;t an assistant, and the three stages that make it one.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-4-post-training-and-alignment/01-why-post-training/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 4: Post-Training and Alignment</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-4-post-training-and-alignment/01-why-post-training">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 4: Post-Training and Alignment · Part 1 of 24</p>
+    <h1>Why Post-Training: The Gap Between Capable and Useful</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">Why a pretrained model isn&#x27;t an assistant, and the three stages that make it one.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><span aria-current="page">1. why post-training</span></li><li><a href="../02-data-formats-and-collection/">2. data formats</a></li><li><a href="../03-sft-fundamentals/">3. SFT</a></li><li><a href="../04-catastrophic-forgetting/">4. catastrophic forgetting</a></li><li><a href="../05-data-quality-for-sft/">5. SFT data quality</a></li><li><a href="../06-efficient-fine-tuning-lora-and-beyond/">6. LoRA</a></li><li><a href="../07-reward-model-architecture/">7. reward models</a></li><li><a href="../08-reward-model-training-dynamics/">8. RM training</a></li><li><a href="../09-evaluating-reward-models/">9. evaluating RMs</a></li><li><a href="../10-policy-gradient-fundamentals/">10. policy gradients</a></li><li><a href="../11-ppo-derivation-trust-regions-made-simple/">11. PPO</a></li><li><a href="../12-advantage-estimation-gae/">12. GAE</a></li><li><a href="../13-kl-penalty-and-reference-models/">13. KL penalty</a></li><li><a href="../14-practical-rlhf/">14. practical RLHF</a></li><li><a href="../15-dpo-derivation-the-closed-form-solution/">15. DPO</a></li><li><a href="../16-dpo-vs-rlhf-tradeoffs-in-practice/">16. DPO vs RLHF</a></li><li><a href="../17-the-preference-optimization-zoo/">17. preference zoo</a></li><li><a href="../18-constitutional-ai-anthropics-approach/">18. Constitutional AI</a></li><li><a href="../19-rlaif-ai-feedback-at-scale/">19. RLAIF</a></li><li><a href="../20-scaling-oversight-beyond-human-feedback/">20. scalable oversight</a></li><li><a href="../21-alignment-evaluation-measuring-hhh/">21. measuring HHH</a></li><li><a href="../22-iteration-and-deployment-the-alignment-feedback-loop/">22. iteration and deployment</a></li><li><a href="../23-capstone-part-1-full-pipeline-sft-to-dpo/">23. capstone 1: pipeline</a></li><li><a href="../24-capstone-part-2-evaluate-and-iterate/">24. capstone 2: iterate</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>A pretrained model continues documents instead of answering. SFT, a reward model and RL or DPO teach it to respond helpfully. InstructGPT showed that a small post-trained model can be preferred to a base model over 100× larger.</p></div></section>
+<section class="wrap chapter" id="capable-is-not-useful" aria-labelledby="capable-is-not-useful-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="capable-is-not-useful-h">Capable is not useful</h2></div>
+  <figure class="fig"><div class="card"><img src="images/base-vs-chat.png" alt="A base model continues documents" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>A pretrained model has learned to continue text, not to help. Asked a question, it often writes more questions.</p><p>Its training data is documents: web pages, books and code. Lists of questions are common in those, so continuing the list is a natural guess. It also drifts off topic and has no sense of what it shouldn&#x27;t help with.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/pipeline.png" alt="The post-training pipeline" width="2400" height="960" loading="lazy" decoding="async"></div><figcaption><p>Post-training turns a base model into an assistant in three stages.</p><p>Supervised fine-tuning (SFT) shows the model examples of good responses. A reward model learns from pairs of answers which one people prefer. Reinforcement learning, or a direct method like DPO, then pushes the model toward answers people prefer.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/instructgpt.png" alt="InstructGPT" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>InstructGPT showed that a little post-training can matter more than a lot of scale for usefulness.</p><p>The data was small compared with pretraining: tens of thousands of examples, not trillions of tokens. Yet raters preferred a 1.3B post-trained model over the 175B base model. Every major assistant since has used some version of this recipe.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Base models continue documents; they don&#x27;t answer.</li><li>Post-training: SFT, then a reward model, then RL or DPO.</li><li>InstructGPT used tens of thousands of examples, not trillions of tokens.</li><li>People preferred 1.3B InstructGPT over 175B GPT-3.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../../track-3-scaling-laws-and-compute/23-capstone-part-3-build-a-cost-estimator/"><span class="note-num">&larr; Level 3, Part 23</span><span class="note-title">capstone 3: cost estimator</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../02-data-formats-and-collection/"><span class="note-num">Part 2 &rarr;</span><span class="note-title">data formats</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>

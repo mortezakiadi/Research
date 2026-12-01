@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Efficient Fine-Tuning: LoRA and Beyond | Track 4: Post-Training and Alignment</title>
+<meta name="description" content="How training two thin matrices instead of the full weights makes fine-tuning cheap. Part 6 of 24 in Track 4: Post-Training and Alignment, my illustrated notes on AI topics.">
+<meta property="og:title" content="Efficient Fine-Tuning: LoRA and Beyond">
+<meta property="og:description" content="How training two thin matrices instead of the full weights makes fine-tuning cheap.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://mortezakiadi.github.io/Research/track-4-post-training-and-alignment/06-efficient-fine-tuning-lora-and-beyond/images/cover.png">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<main>
+
+  <div class="wrap menu">
+    <a class="home" href="../">&larr; Track 4: Post-Training and Alignment</a>
+    <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-4-post-training-and-alignment/06-efficient-fine-tuning-lora-and-beyond">Source on GitHub</a></nav>
+  </div>
+  <header class="wrap brief-hero">
+    <p class="kicker">Track 4: Post-Training and Alignment · Part 6 of 24</p>
+    <h1>Efficient Fine-Tuning: LoRA and Beyond</h1>
+    <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
+    <p class="lede">How training two thin matrices instead of the full weights makes fine-tuning cheap.</p>
+    <ul class="parts-bar" aria-label="All parts"><li><a href="../01-why-post-training/">1. why post-training</a></li><li><a href="../02-data-formats-and-collection/">2. data formats</a></li><li><a href="../03-sft-fundamentals/">3. SFT</a></li><li><a href="../04-catastrophic-forgetting/">4. catastrophic forgetting</a></li><li><a href="../05-data-quality-for-sft/">5. SFT data quality</a></li><li><span aria-current="page">6. LoRA</span></li><li><a href="../07-reward-model-architecture/">7. reward models</a></li><li><a href="../08-reward-model-training-dynamics/">8. RM training</a></li><li><a href="../09-evaluating-reward-models/">9. evaluating RMs</a></li><li><a href="../10-policy-gradient-fundamentals/">10. policy gradients</a></li><li><a href="../11-ppo-derivation-trust-regions-made-simple/">11. PPO</a></li><li><a href="../12-advantage-estimation-gae/">12. GAE</a></li><li><a href="../13-kl-penalty-and-reference-models/">13. KL penalty</a></li><li><a href="../14-practical-rlhf/">14. practical RLHF</a></li><li><a href="../15-dpo-derivation-the-closed-form-solution/">15. DPO</a></li><li><a href="../16-dpo-vs-rlhf-tradeoffs-in-practice/">16. DPO vs RLHF</a></li><li><a href="../17-the-preference-optimization-zoo/">17. preference zoo</a></li><li><a href="../18-constitutional-ai-anthropics-approach/">18. Constitutional AI</a></li><li><a href="../19-rlaif-ai-feedback-at-scale/">19. RLAIF</a></li><li><a href="../20-scaling-oversight-beyond-human-feedback/">20. scalable oversight</a></li><li><a href="../21-alignment-evaluation-measuring-hhh/">21. measuring HHH</a></li><li><a href="../22-iteration-and-deployment-the-alignment-feedback-loop/">22. iteration and deployment</a></li><li><a href="../23-capstone-part-1-full-pipeline-sft-to-dpo/">23. capstone 1: pipeline</a></li><li><a href="../24-capstone-part-2-evaluate-and-iterate/">24. capstone 2: iterate</a></li></ul>
+    <div class="card cover"><img src="images/cover.png" alt="Cover" width="2400" height="1040"></div>
+  </header>
+  <section class="wrap big-idea" aria-label="The big idea"><div class="note note--yellow"><span class="note-title">The big idea</span><p>LoRA freezes the base model and learns a low-rank update B × A. For a 4,096-wide layer at rank 8 that&#x27;s 256× fewer trainable numbers. The frozen base needs no optimizer state, and QLoRA shrinks it further to 4 bits.</p></div></section>
+<section class="wrap chapter" id="low-rank-updates" aria-labelledby="low-rank-updates-h">
+  <div class="chapter-head"><span class="chapter-num">01</span><h2 id="low-rank-updates-h">Low-rank updates</h2></div>
+  <figure class="fig"><div class="card"><img src="images/lora-idea.png" alt="The LoRA idea" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>LoRA freezes the original weights and learns a small low-rank correction instead.</p><p>Fine-tuning changes tend to live in a low-dimensional space, so the update can be written as the product of two thin matrices. For a 4,096 × 4,096 layer with rank 8, that&#x27;s 65,536 trainable numbers instead of 16.8M, about 256× fewer. B starts at zero, so training begins exactly at the original model.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/lora-memory.png" alt="Why LoRA fits on one GPU" width="2400" height="948" loading="lazy" decoding="async"></div><figcaption><p>Because the base is frozen, it needs no gradients or optimizer state.</p><p>Full fine-tuning of a 7B model needs about 112 GB of training state. With LoRA, the frozen base is just 14 GB of FP16 weights, and the adapter&#x27;s own state is tiny. QLoRA stores the frozen base in 4 bits, about 3.5 GB, which is how very large models can be fine-tuned on a single GPU.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/rank-choice.png" alt="Choosing the rank" width="2400" height="1164" loading="lazy" decoding="async"></div><figcaption><p>A few settings decide how well LoRA works.</p><p>Ranks of 8-64 cover most tasks. Applying LoRA to the MLP layers as well as attention usually helps. Too low a rank for a task far from pretraining can leave quality on the table.</p></figcaption></figure>
+</section>
+  <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>LoRA: W′ = W + (α ÷ r) × B × A, with W frozen.</li><li>Rank 8 on a 4,096 × 4,096 layer: 65,536 trainable numbers, 256× fewer.</li><li>The frozen base needs no gradients or optimizer state.</li><li>QLoRA keeps the base in 4 bits.</li></ul></div></section>
+  <nav class="wrap pager" aria-label="More parts">
+<div><a class="note note--blue" style="--r:-1.5deg" href="../05-data-quality-for-sft/"><span class="note-num">&larr; Part 5</span><span class="note-title">SFT data quality</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../07-reward-model-architecture/"><span class="note-num">Part 7 &rarr;</span><span class="note-title">reward models</span><span class="note-cta">Read it</span></a></div>
+</nav>
+  <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
+</main>
+<div class="zoom" id="zoom" role="dialog" aria-label="Diagram, full size" hidden><img alt=""></div>
+<script>
+  // Click a diagram to see it full size; click again or press Escape to close.
+  (function () {
+    var z = document.getElementById("zoom"), zi = z.querySelector("img");
+    function close() { z.classList.remove("open"); z.hidden = true; }
+    document.querySelectorAll(".fig img, .cover img").forEach(function (img) {
+      img.addEventListener("click", function () { zi.src = img.src; zi.alt = img.alt; z.hidden = false; z.classList.add("open"); });
+    });
+    z.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+</body>
+</html>
