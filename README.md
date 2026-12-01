@@ -1,4 +1,4 @@
-# Frontier AI Research Foundations
+# My AI Research
 
 Short guides, full of pictures, about the ideas research engineers use to train and serve large language models. Each part explains one idea in simple words, with the numbers worked out.
 
