@@ -1,4 +1,4 @@
-# Track 0: Foundations
+# Level 0: Foundations
 
 Short guides, full of pictures, on the mental models research engineers use every day: where GPU memory goes, why numbers break, how optimizers move, how gradients flow, how to scale, and how to debug a run. Each part explains one idea in simple words.
 

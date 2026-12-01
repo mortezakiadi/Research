@@ -1,4 +1,4 @@
-# Track 1: Modern LLM Training
+# Level 1: Modern LLM Training
 
 Short guides, full of pictures, on the design decisions inside modern language models: attention as routing, the KV cache, prefill vs decode, long context, rotary embeddings, tokenization, data mixtures, grouped-query attention and mixture of experts, ending with a capstone design. Each part explains one idea in simple words.
 

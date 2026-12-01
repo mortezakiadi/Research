@@ -4,7 +4,7 @@ How Adam gives every weight its own step, why weight decay must be decoupled, an
 
 ![Cover](images/cover.png)
 
-*Track 0: Foundations · Part 4 of 9 · [All parts](../README.md)*
+*Level 0: Foundations · Part 4 of 9 · [All parts](../README.md)*
 
 ---
 

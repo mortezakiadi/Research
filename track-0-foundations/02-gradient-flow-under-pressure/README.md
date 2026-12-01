@@ -4,7 +4,7 @@ Why small gradients vanish in 16-bit numbers, and how loss scaling and BF16 keep
 
 ![Cover](images/cover.png)
 
-*Track 0: Foundations · Part 2 of 9 · [All parts](../README.md)*
+*Level 0: Foundations · Part 2 of 9 · [All parts](../README.md)*
 
 ---
 

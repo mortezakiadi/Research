@@ -4,7 +4,7 @@ How the way text is cut into tokens sets compute cost, fairness across languages
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 6 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 6 of 11 · [All parts](../README.md)*
 
 ---
 

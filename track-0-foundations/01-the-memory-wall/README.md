@@ -4,7 +4,7 @@ Will it fit, and can memory keep up? Two questions to answer before any run, sho
 
 ![Cover](images/cover.png)
 
-*Track 0: Foundations · Part 1 of 9 · [All parts](../README.md)*
+*Level 0: Foundations · Part 1 of 9 · [All parts](../README.md)*
 
 ---
 
@@ -90,7 +90,7 @@ When you serve a model, the KV cache can outgrow the weights. Every token in the
 
 The model here has 32 layers and a width of 4,096 and uses BF16. Each token stores a key and a value at every layer: 2 × 4,096 × 32 × 2 bytes, which is about 0.52 MB. At 2K tokens the cache is about 1.1 GB, small next to the 14 GB of weights. At 32K it's 17 GB. At 128K it's 67 GB, almost five times the weights.
 
-Batch size multiplies all of these. Eight users at 32K need about 137 GB of cache. [Track 1, Part 2](../../track-1-modern-llm-training/02-the-kv-cache-trap/README.md) looks at this trap in detail.
+Batch size multiplies all of these. Eight users at 32K need about 137 GB of cache. [Level 1, Part 2](../../track-1-modern-llm-training/02-the-kv-cache-trap/README.md) looks at this trap in detail.
 
 ---
 

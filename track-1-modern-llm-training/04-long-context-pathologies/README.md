@@ -4,7 +4,7 @@ Why a model that accepts 128K tokens may only use the first and last few thousan
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 4 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 4 of 11 · [All parts](../README.md)*
 
 ---
 

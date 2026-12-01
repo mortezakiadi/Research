@@ -4,7 +4,7 @@ Name the shape of the loss curve, read the gradients, and apply the right first 
 
 ![Cover](images/cover.png)
 
-*Track 0: Foundations · Part 9 of 9 · [All parts](../README.md)*
+*Level 0: Foundations · Part 9 of 9 · [All parts](../README.md)*
 
 ---
 
@@ -92,13 +92,13 @@ On one GPU you can try many small things quickly. On 8, runs are longer, so log 
 
 At every scale, one cheap test pays for itself: before a long run, train on a single batch for 50 steps. If the loss doesn't go close to zero, there's a bug in the code.
 
-![The whole track as a toolkit](images/track-toolkit.png)
+![The whole level as a toolkit](images/track-toolkit.png)
 
-Each part of this track gives you one question to ask when something breaks.
+Each part of this level gives you one question to ask when something breaks.
 
 Will it fit? Are gradients rounding to zero? Is momentum too high? Is the schedule right? Does every weight get a gradient? Is the variance steady through the layers? Is this loss what scaling predicts? Where do the bytes go? And what shape is the loss curve?
 
-These same ideas come back in [Track 1](../../track-1-modern-llm-training/01-attention-as-routing/README.md), which applies them to attention, the KV cache, tokenization, data and modern architectures.
+These same ideas come back in [Level 1](../../track-1-modern-llm-training/01-attention-as-routing/README.md), which applies them to attention, the KV cache, tokenization, data and modern architectures.
 
 ---
 
@@ -112,4 +112,4 @@ These same ideas come back in [Track 1](../../track-1-modern-llm-training/01-att
 
 ---
 
-**Previous:** [Part 8: Bandwidth and Profiling](../08-bandwidth-and-profiling/README.md) · **Next:** [Track 1, Part 1: Attention as Routing](../../track-1-modern-llm-training/01-attention-as-routing/README.md) · [All parts](../README.md)
+**Previous:** [Part 8: Bandwidth and Profiling](../08-bandwidth-and-profiling/README.md) · **Next:** [Level 1, Part 1: Attention as Routing](../../track-1-modern-llm-training/01-attention-as-routing/README.md) · [All parts](../README.md)

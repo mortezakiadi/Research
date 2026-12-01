@@ -4,7 +4,7 @@ How sharing keys and values across groups of query heads cuts the KV cache, with
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 9 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 9 of 11 · [All parts](../README.md)*
 
 ---
 

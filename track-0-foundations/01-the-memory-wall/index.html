@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Memory Wall | Track 0: Foundations</title>
-<meta name="description" content="Will it fit, and can memory keep up? Two questions to answer before any run, shown with pictures. Part 1 of 9 in Track 0: Foundations, an illustrated series on how frontier AI models are trained.">
+<title>The Memory Wall | Level 0: Foundations</title>
+<meta name="description" content="Will it fit, and can memory keep up? Two questions to answer before any run, shown with pictures. Part 1 of 9 in Level 0: Foundations, an illustrated series on how frontier AI models are trained.">
 <meta property="og:title" content="The Memory Wall">
 <meta property="og:description" content="Will it fit, and can memory keep up? Two questions to answer before any run, shown with pictures.">
 <meta property="og:type" content="article">
@@ -20,11 +20,11 @@
 <main>
 
   <div class="wrap menu">
-    <a class="home" href="../">&larr; Track 0: Foundations</a>
+    <a class="home" href="../">&larr; Level 0: Foundations</a>
     <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-0-foundations/01-the-memory-wall">Source on GitHub</a></nav>
   </div>
   <header class="wrap brief-hero">
-    <p class="kicker">Track 0: Foundations · Part 1 of 9</p>
+    <p class="kicker">Level 0: Foundations · Part 1 of 9</p>
     <h1>The Memory Wall</h1>
     <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
     <p class="lede">Will it fit, and can memory keep up? Two questions to answer before any run, shown with pictures.</p>
@@ -50,7 +50,7 @@
   <div class="chapter-head"><span class="chapter-num">04</span><h2 id="where-the-memory-goes-h">Where the memory goes</h2></div>
   <figure class="fig"><div class="card"><img src="images/five-buckets.png" alt="Five places memory goes" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>To predict OOM, add up five buckets. Training fills four of them. Serving adds the KV cache.</p><p>The first three buckets grow with the number of parameters. Weights are always there. Gradients and optimizer state appear only when you train, and Adam keeps two extra numbers for every weight.</p><p>The last two grow with tokens: batch size times sequence length times model width times layers. That&#x27;s why doubling the context or the batch can push a run that fit yesterday over the edge today. Nothing about the weights changed.</p></figcaption></figure>
   <figure class="fig"><div class="card"><img src="images/mixed-precision-bytes.png" alt="Mixed precision bytes per weight" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>Switching to BF16 makes the math faster. It does not always make training much smaller.</p><p>A common mixed-precision setup keeps the weights in BF16 (2 bytes) but stores gradients in FP32 (4 bytes), a full-precision master copy of the weights (4 bytes), and Adam&#x27;s two running averages in FP32 (4 bytes each). That&#x27;s 18 bytes for every weight.</p><p>For a 7B model that&#x27;s 126 GB before any activations, far more than the 14 GB the BF16 weights suggest. To really shrink this you split the optimizer state and gradients across GPUs (sharding) or move some of them to CPU memory (offloading).</p></figcaption></figure>
-  <figure class="fig"><div class="card"><img src="images/kv-cache-grows.png" alt="The KV cache grows with context" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>When you serve a model, the KV cache can outgrow the weights. Every token in the context adds a fixed slice.</p><p>The model here has 32 layers and a width of 4,096 and uses BF16. Each token stores a key and a value at every layer: 2 × 4,096 × 32 × 2 bytes, which is about 0.52 MB. At 2K tokens the cache is about 1.1 GB, small next to the 14 GB of weights. At 32K it&#x27;s 17 GB. At 128K it&#x27;s 67 GB, almost five times the weights.</p><p>Batch size multiplies all of these. Eight users at 32K need about 137 GB of cache. <a href="../../track-1-modern-llm-training/02-the-kv-cache-trap/">Track 1, Part 2</a> looks at this trap in detail.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/kv-cache-grows.png" alt="The KV cache grows with context" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>When you serve a model, the KV cache can outgrow the weights. Every token in the context adds a fixed slice.</p><p>The model here has 32 layers and a width of 4,096 and uses BF16. Each token stores a key and a value at every layer: 2 × 4,096 × 32 × 2 bytes, which is about 0.52 MB. At 2K tokens the cache is about 1.1 GB, small next to the 14 GB of weights. At 32K it&#x27;s 17 GB. At 128K it&#x27;s 67 GB, almost five times the weights.</p><p>Batch size multiplies all of these. Eight users at 32K need about 137 GB of cache. <a href="../../track-1-modern-llm-training/02-the-kv-cache-trap/">Level 1, Part 2</a> looks at this trap in detail.</p></figcaption></figure>
 </section>
 <section class="wrap chapter" id="when-the-estimate-is-wrong" aria-labelledby="when-the-estimate-is-wrong-h">
   <div class="chapter-head"><span class="chapter-num">05</span><h2 id="when-the-estimate-is-wrong-h">When the estimate is wrong</h2></div>

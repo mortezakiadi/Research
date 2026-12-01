@@ -2,12 +2,12 @@
 
 Short guides, full of pictures, about the ideas research engineers use to train and serve large language models. Each part explains one idea in simple words, with the numbers worked out.
 
-| Track | Topic | Parts |
+| Level | Topic | Parts |
 |---|---|---|
-| [0](track-0-foundations/README.md) | **Track 0: Foundations** | Memory, precision, optimizers, backprop, initialization, scaling laws, bandwidth, debugging |
-| [1](track-1-modern-llm-training/README.md) | **Track 1: Modern LLM Training** | Attention, KV cache, prefill vs decode, long context, RoPE, tokenization, BPE, data, GQA, MoE, capstone |
+| [0](track-0-foundations/README.md) | **Level 0: Foundations** | Memory, precision, optimizers, backprop, initialization, scaling laws, bandwidth, debugging |
+| [1](track-1-modern-llm-training/README.md) | **Level 1: Modern LLM Training** | Attention, KV cache, prefill vs decode, long context, RoPE, tokenization, BPE, data, GQA, MoE, capstone |
 
-## Track 0: Foundations
+## Level 0: Foundations
 
 | Part | Topic | What it covers |
 |---|---|---|
@@ -21,7 +21,7 @@ Short guides, full of pictures, about the ideas research engineers use to train 
 | [8](track-0-foundations/08-bandwidth-and-profiling/README.md) | **Bandwidth and Profiling** | The H100 ridge point, arithmetic intensity worked out for GELU, the roofline, kernel fusion, reading a profile, and how the bottleneck moves with scale |
 | [9](track-0-foundations/09-the-debugging-flowchart/README.md) | **The Debugging Flowchart** | The master flowchart, four loss-curve shapes, divergence, plateau and instability worked through, a quick reference card, and monitoring |
 
-## Track 1: Modern LLM Training
+## Level 1: Modern LLM Training
 
 | Part | Topic | What it covers |
 |---|---|---|

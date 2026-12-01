@@ -4,7 +4,7 @@ Backprop is a walk through a graph in reverse. Seeing the graph explains the bug
 
 ![Cover](images/cover.png)
 
-*Track 0: Foundations · Part 5 of 9 · [All parts](../README.md)*
+*Level 0: Foundations · Part 5 of 9 · [All parts](../README.md)*
 
 ---
 

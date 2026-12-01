@@ -4,7 +4,7 @@ How loss falls with model size and data, how to split a compute budget, and how 
 
 ![Cover](images/cover.png)
 
-*Track 0: Foundations · Part 7 of 9 · [All parts](../README.md)*
+*Level 0: Foundations · Part 7 of 9 · [All parts](../README.md)*
 
 ---
 

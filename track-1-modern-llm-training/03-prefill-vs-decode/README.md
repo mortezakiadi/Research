@@ -4,7 +4,7 @@ LLM inference is two workloads on one GPU. One is limited by compute, the other 
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 3 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 3 of 11 · [All parts](../README.md)*
 
 ---
 

@@ -4,7 +4,7 @@ How rotating vectors encodes relative position, why it breaks past the training 
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 5 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 5 of 11 · [All parts](../README.md)*
 
 ---
 

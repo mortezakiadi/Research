@@ -4,7 +4,7 @@ Why most transformer operations wait on memory, how fusion fixes it, and how to 
 
 ![Cover](images/cover.png)
 
-*Track 0: Foundations · Part 8 of 9 · [All parts](../README.md)*
+*Level 0: Foundations · Part 8 of 9 · [All parts](../README.md)*
 
 ---
 

@@ -4,7 +4,7 @@ Design a small language model from scratch, with a number behind every choice, t
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 11 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 11 of 11 · [All parts](../README.md)*
 
 ---
 
@@ -30,7 +30,7 @@ The design is a small GPT-style stack with two modern pieces: grouped-query atte
 
 Token IDs go into a 32K × 768 embedding. Then come 12 identical blocks. Each block normalizes first (pre-norm), runs attention with 12 query heads and 4 key/value heads with RoPE applied inside, adds the residual, then normalizes and runs a 768 → 3,072 → 768 feed-forward block and adds the residual again. A final LayerNorm feeds the output head, which reuses the embedding matrix.
 
-Every choice traces to an earlier part: pre-norm from [Track 0](../../track-0-foundations/06-initialization-and-residual-connections/README.md), GQA from [Part 9](../09-grouped-query-attention/README.md), RoPE from [Part 5](../05-rotary-position-embeddings/README.md), and the vocabulary from [Part 6](../06-tokenization-tradeoffs/README.md).
+Every choice traces to an earlier part: pre-norm from [Level 0](../../track-0-foundations/06-initialization-and-residual-connections/README.md), GQA from [Part 9](../09-grouped-query-attention/README.md), RoPE from [Part 5](../05-rotary-position-embeddings/README.md), and the vocabulary from [Part 6](../06-tokenization-tradeoffs/README.md).
 
 ![Counting the parameters](images/count-parameters.png)
 
@@ -62,7 +62,7 @@ The weights are only about 0.2 GB in BF16, so batch 64 fits easily on a 24 GB ca
 
 ![How long will it train](images/training-time.png)
 
-The 6ND rule from [Track 0](../../track-0-foundations/07-scaling-laws-and-mu-transfer/README.md) gives the wall-clock time.
+The 6ND rule from [Level 0](../../track-0-foundations/07-scaling-laws-and-mu-transfer/README.md) gives the wall-clock time.
 
 At 20 tokens per parameter, 120M parameters need 2.4B tokens. That's 6 × 120M × 2.4B ≈ 1.73e+18 FLOPs. An A100 peaks at 312 TFLOP/s in BF16, and a realistic 40% utilization gives 124.8 TFLOP/s. The run takes about 13,846 seconds, roughly 3.8 hours.
 

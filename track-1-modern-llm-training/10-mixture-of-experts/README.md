@@ -4,7 +4,7 @@ How routing each token to a few experts grows model capacity without growing com
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 10 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 10 of 11 · [All parts](../README.md)*
 
 ---
 

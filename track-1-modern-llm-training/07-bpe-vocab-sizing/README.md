@@ -4,7 +4,7 @@ How BPE builds a vocabulary by merging pairs, how compression grows with vocab s
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 7 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 7 of 11 · [All parts](../README.md)*
 
 ---
 

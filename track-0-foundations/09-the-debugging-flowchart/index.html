@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Debugging Flowchart | Track 0: Foundations</title>
-<meta name="description" content="Name the shape of the loss curve, read the gradients, and apply the right first fix without trial and error. Part 9 of 9 in Track 0: Foundations, an illustrated series on how frontier AI models are trained.">
+<title>The Debugging Flowchart | Level 0: Foundations</title>
+<meta name="description" content="Name the shape of the loss curve, read the gradients, and apply the right first fix without trial and error. Part 9 of 9 in Level 0: Foundations, an illustrated series on how frontier AI models are trained.">
 <meta property="og:title" content="The Debugging Flowchart">
 <meta property="og:description" content="Name the shape of the loss curve, read the gradients, and apply the right first fix without trial and error.">
 <meta property="og:type" content="article">
@@ -20,11 +20,11 @@
 <main>
 
   <div class="wrap menu">
-    <a class="home" href="../">&larr; Track 0: Foundations</a>
+    <a class="home" href="../">&larr; Level 0: Foundations</a>
     <nav aria-label="Parts"><a href="#summary">Summary</a><a href="https://github.com/mortezakiadi/Research/tree/main/track-0-foundations/09-the-debugging-flowchart">Source on GitHub</a></nav>
   </div>
   <header class="wrap brief-hero">
-    <p class="kicker">Track 0: Foundations · Part 9 of 9</p>
+    <p class="kicker">Level 0: Foundations · Part 9 of 9</p>
     <h1>The Debugging Flowchart</h1>
     <svg class="underline" viewBox="0 0 400 22" aria-hidden="true"><path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/></svg>
     <p class="lede">Name the shape of the loss curve, read the gradients, and apply the right first fix without trial and error.</p>
@@ -49,12 +49,12 @@
   <figure class="fig"><div class="card"><img src="images/training-monitor.png" alt="A small training monitor" width="2400" height="1080" loading="lazy" decoding="async"></div><figcaption><p>You can only debug what you logged. Three numbers every step are enough to catch most failures early.</p><p>Log the loss, the total gradient norm and the learning rate on every step. Then alert on three rules: the loss is NaN or inf, the gradient norm goes above 100, or it drops below 1e-7.</p><p>Tools like TensorBoard or Weights &amp; Biases draw the curves. PyTorch&#x27;s anomaly detection can point to the operation that first produced a NaN.</p></figcaption></figure>
   <figure class="fig"><div class="card"><img src="images/one-change.png" alt="Change one thing at a time" width="2400" height="1000" loading="lazy" decoding="async"></div><figcaption><p>The habit that separates diagnosis from guessing: change one thing per run and write down the result.</p><p>If you change the learning rate, the batch size and the warmup together and the loss improves, you&#x27;ve learned almost nothing. You don&#x27;t know which change helped, or whether one of them made things worse.</p><p>One change per run feels slower but finds the cause sooner, and the log becomes a record of what this model is sensitive to.</p></figcaption></figure>
   <figure class="fig"><div class="card"><img src="images/debugging-at-scale.png" alt="Debugging changes with scale" width="2400" height="1120" loading="lazy" decoding="async"></div><figcaption><p>The bigger the run, the more each failure costs, and the earlier you have to catch it.</p><p>On one GPU you can try many small things quickly. On 8, runs are longer, so log everything. On 64 or more, a failure is expensive, so test small before scaling up. On 1,000 or more, you can&#x27;t afford restarts, so monitoring and early stopping have to be automatic.</p><p>At every scale, one cheap test pays for itself: before a long run, train on a single batch for 50 steps. If the loss doesn&#x27;t go close to zero, there&#x27;s a bug in the code.</p></figcaption></figure>
-  <figure class="fig"><div class="card"><img src="images/track-toolkit.png" alt="The whole track as a toolkit" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Each part of this track gives you one question to ask when something breaks.</p><p>Will it fit? Are gradients rounding to zero? Is momentum too high? Is the schedule right? Does every weight get a gradient? Is the variance steady through the layers? Is this loss what scaling predicts? Where do the bytes go? And what shape is the loss curve?</p><p>These same ideas come back in <a href="../../track-1-modern-llm-training/01-attention-as-routing/">Track 1</a>, which applies them to attention, the KV cache, tokenization, data and modern architectures.</p></figcaption></figure>
+  <figure class="fig"><div class="card"><img src="images/track-toolkit.png" alt="The whole level as a toolkit" width="2400" height="1200" loading="lazy" decoding="async"></div><figcaption><p>Each part of this level gives you one question to ask when something breaks.</p><p>Will it fit? Are gradients rounding to zero? Is momentum too high? Is the schedule right? Does every weight get a gradient? Is the variance steady through the layers? Is this loss what scaling predicts? Where do the bytes go? And what shape is the loss curve?</p><p>These same ideas come back in <a href="../../track-1-modern-llm-training/01-attention-as-routing/">Level 1</a>, which applies them to attention, the KV cache, tokenization, data and modern architectures.</p></figcaption></figure>
 </section>
   <section class="wrap big-idea" id="summary" aria-labelledby="summary-h"><div class="note note--green" style="--r:1deg"><span class="note-title" id="summary-h">Summary</span><ul><li>Start from the loss shape: divergence, plateau, instability or overfitting.</li><li>Divergence after stable steps usually means a gradient spike. Clip at 1.0 and lower the LR.</li><li>Tell a plateau from convergence with per-layer gradient norms and the loss scaling predicts.</li><li>For instability, try warmup first, then a lower LR, then a bigger batch.</li><li>Log loss, gradient norm and LR every step. Change one thing at a time.</li></ul></div></section>
   <nav class="wrap pager" aria-label="More parts">
 <div><a class="note note--blue" style="--r:-1.5deg" href="../08-bandwidth-and-profiling/"><span class="note-num">&larr; Part 8</span><span class="note-title">bandwidth and profiling</span></a></div>
-<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../../track-1-modern-llm-training/01-attention-as-routing/"><span class="note-num">Track 1, Part 1 &rarr;</span><span class="note-title">attention as routing</span><span class="note-cta">Read it</span></a></div>
+<div class="next"><a class="note note--orange" style="--r:1.5deg" href="../../track-1-modern-llm-training/01-attention-as-routing/"><span class="note-num">Level 1, Part 1 &rarr;</span><span class="note-title">attention as routing</span><span class="note-cta">Read it</span></a></div>
 </nav>
   <p class="wrap fine">Morteza Kiadi, 2026. All diagrams are original. <a href="https://mortezakiadi.github.io/aboutme/">More of my work</a>.</p>
 </main>

@@ -4,7 +4,7 @@ Why a little noise helps, how momentum adds memory, and the three ways it breaks
 
 ![Cover](images/cover.png)
 
-*Track 0: Foundations · Part 3 of 9 · [All parts](../README.md)*
+*Level 0: Foundations · Part 3 of 9 · [All parts](../README.md)*
 
 ---
 

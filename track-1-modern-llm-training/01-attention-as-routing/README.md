@@ -4,7 +4,7 @@ Attention is each token deciding where to pull information from. That view expla
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 1 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 1 of 11 · [All parts](../README.md)*
 
 ---
 
@@ -120,4 +120,4 @@ All but FlashAttention give up some flexibility for speed. Models trained with t
 
 ---
 
-**Previous:** [Track 0, Part 9: The Debugging Flowchart](../../track-0-foundations/09-the-debugging-flowchart/README.md) · **Next:** [Part 2: The KV Cache Trap](../02-the-kv-cache-trap/README.md) · [All parts](../README.md)
+**Previous:** [Level 0, Part 9: The Debugging Flowchart](../../track-0-foundations/09-the-debugging-flowchart/README.md) · **Next:** [Part 2: The KV Cache Trap](../02-the-kv-cache-trap/README.md) · [All parts](../README.md)

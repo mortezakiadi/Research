@@ -4,7 +4,7 @@ How the blend of training data shapes a model, how to clean it at scale, and how
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 8 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 8 of 11 · [All parts](../README.md)*
 
 ---
 

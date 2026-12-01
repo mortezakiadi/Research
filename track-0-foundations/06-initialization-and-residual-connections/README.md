@@ -4,7 +4,7 @@ Why the scale of random weights must depend on layer width, and how a single plu
 
 ![Cover](images/cover.png)
 
-*Track 0: Foundations · Part 6 of 9 · [All parts](../README.md)*
+*Level 0: Foundations · Part 6 of 9 · [All parts](../README.md)*
 
 ---
 

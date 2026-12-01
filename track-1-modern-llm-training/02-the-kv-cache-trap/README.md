@@ -4,7 +4,7 @@ Why the KV cache, not the weights, often decides how many users a model can serv
 
 ![Cover](images/cover.png)
 
-*Track 1: Modern LLM Training · Part 2 of 11 · [All parts](../README.md)*
+*Level 1: Modern LLM Training · Part 2 of 11 · [All parts](../README.md)*
 
 ---
 
